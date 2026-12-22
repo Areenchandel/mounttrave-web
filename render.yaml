@@ -1,0 +1,27 @@
+# Render Blueprint: free API + embedded worker. Database is Neon (free), set DATABASE_URL in the dashboard.
+# Frontend goes to Vercel separately (root directory = repo root, env NEXT_PUBLIC_API_URL).
+services:
+  - type: web
+    name: mounttrave-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    preDeployCommand: alembic upgrade head && python -m app.seed
+    envVars:
+      - key: DATABASE_URL
+        sync: false               # Neon connection string (postgres://...?sslmode=require)
+      - key: QUEUE_URL
+        value: postgres           # jobs table in Neon; no extra service
+      - key: WORKER_EMBEDDED
+        value: "true"             # worker runs inside the API container
+      - key: ALLOWED_ORIGINS
+        value: http://localhost:3000
+      - key: ALLOWED_ORIGIN_REGEX
+        value: https://mounttrave[a-z0-9-]*\.vercel\.app
+      - key: REDIS_URL
+        sync: false               # Upstash, from Step 4
+      - key: ENVIRONMENT
+        value: production

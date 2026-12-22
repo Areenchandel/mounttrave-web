@@ -1,0 +1,99 @@
+# MountTrave web
+
+Editorial landing and booking experience for MountTrave.
+Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Framer Motion · Lucide.
+
+## Quick start
+```bash
+npm install
+cp .env.example .env.local   # optional: point at your API
+npm run dev                  # http://localhost:3000
+npm run build                # static export to ./out
+```
+
+## Structure
+```
+app/
+  layout.tsx              Instrument Serif + Inter, theme bootstrap script
+  page.tsx                renders <Landing />
+  globals.css             design tokens + three theme blocks
+components/
+  Landing.tsx             page composition, search state, data loading
+  layout/  Navbar.tsx (floating pill + theme switcher)  Footer.tsx
+  sections/
+    Hero.tsx              full-bleed photo, scrims, contour overlay
+    TripSearch.tsx        multi-field search pill (where / when / guests)
+    DestinationBento.tsx  bento grid of the four regions
+    Approach.tsx          principles + interactive contour map
+    Journeys.tsx          filter bar + spotlight cards (save, compare)
+    BookingDrawer.tsx     slide-over: trek detail, booking, reservation status
+    Experiences.tsx  Closing.tsx
+  trek/
+    FilterBar.tsx         search, sort, region / difficulty / season chips, price range
+    TrekDetail.tsx        itinerary accordion, elevation, inclusions, packing checklist
+    BookingForm.tsx       cost calculator (trekkers, batch, add-ons) + reservation form
+    SeatBadge.tsx         live seat availability
+    Compare.tsx           compare tray + side-by-side dialog (2-3 treks)
+  ui/
+    Photo.tsx             responsive srcset, lazy load, graceful failure
+    ContourField.tsx      cursor-reactive SVG topographic lines
+    RidgeLine.tsx         hairline mountain divider
+    SpotlightCard.tsx     cursor spotlight + 3° tilt
+    ThemeSwitcher.tsx     Alpine / Obsidian / Earth
+    primitives.tsx        Button, Chip, SectionHead, Reveal
+lib/
+  api.ts                  API client (NEXT_PUBLIC_API_URL), mock transport, formatters
+  types.ts                response types (see API_CONTRACT.md)
+  catalog.json            copy of backend/app/seed_data.json (bundled fallback catalogue)
+  mock-data.ts            loads catalog.json, rolls past dates forward
+  filters.ts  pricing.ts  filter/sort rules, price estimate (the API recalculates the total)
+  use-stored-list.ts      localStorage lists: saved treks, compare, packing ticks
+```
+
+## Design system
+- Components only use semantic tokens: `bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-accent` ...
+- Each visual direction is one CSS block in `app/globals.css` (`[data-theme="alpine" | "obsidian" | "earth"]`).
+  Add a direction by adding a block and an entry in `components/ui/ThemeSwitcher.tsx`.
+- Elevation: `shadow-e1` (resting, includes the 1px hairline), `shadow-e2` (hover/floating), `shadow-e3` (overlays).
+- Spacing in 8px steps; type: Instrument Serif for display, Inter for UI and body.
+
+## API
+`lib/api.ts` reads `NEXT_PUBLIC_API_URL`. With no URL (or `NEXT_PUBLIC_USE_MOCK=true`) it uses an in-browser mock
+with the same shapes, including bookings that go PENDING then CONFIRMED (the SQS worker in the real system).
+Endpoints used: `GET /destinations`, `GET /experiences`, `GET /journeys`, `GET /journeys/{slug}`,
+`GET /treks/{slug}/availability`, `GET /addons`, `POST /bookings` (with `Idempotency-Key`), `GET /bookings/{id}`. See `API_CONTRACT.md`.
+
+## Running against the real backend
+```bash
+cd backend && docker compose up --build      # API on :8000
+cd .. && NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1 NEXT_PUBLIC_USE_MOCK=false npm run dev
+```
+See `backend/README.md`. Leave the variables unset and the site keeps using the in-browser mock.
+
+## Photography
+Trek photos are Unsplash URLs in `backend/app/seed_data.json`; the hero and closing photos are in `lib/mock-data.ts` (`PHOTOS`). `Photo` builds a responsive `srcset` from them.
+Swap the URLs for your own S3/CloudFront photography when ready. If an image fails to load, a toned contour
+panel is shown instead of a broken image.
+
+## Deploy
+- **Vercel (production, free):** import the repo, root directory = repo root, framework Next.js. Set
+  `NEXT_PUBLIC_API_URL=https://<your-api>.onrender.com/api/v1` and `NEXT_PUBLIC_USE_MOCK=false`. Nothing reads the local file system.
+- **Static export (nginx/S3):** `STATIC_EXPORT=true npm run build` writes `./out` (the Dockerfile does this).
+
+### Backend cold starts
+The free API sleeps when idle. `lib/api.ts` pings `/healthz` on page load to wake it, shows the bundled
+catalogue if a read fails with a network error or 502/503/504, and retries a booking for about 50 s with the
+same Idempotency-Key (the API dedupes it, so a retry can't double-book).
+
+## Repo layout
+```
+/            Next.js site (Vercel)
+backend/     FastAPI API + worker (Render/Koyeb + Neon), docker-compose for local
+infra/       local DevOps lab: kind, Helm, ArgoCD, Argo Rollouts, Prometheus/Grafana, Terraform (LocalStack)
+render.yaml  Render blueprint for the API
+```
+
+## Adding or changing a trek
+1. Edit `backend/app/seed_data.json`, then `cp backend/app/seed_data.json lib/catalog.json`.
+2. `cd backend && alembic upgrade head && python -m app.seed`. Re-seeding updates text and prices and never touches
+   seat counts or bookings on departures that already exist.

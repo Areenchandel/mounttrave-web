@@ -1,0 +1,78 @@
+"""Runtime configuration. Every setting can be overridden with an environment variable of the same name."""
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
+
+    app_name: str = "mounttrave-api"
+    environment: str = "local"
+    log_level: str = "INFO"
+    api_prefix: str = "/api/v1"
+
+    # Postgres: local container, Neon or Supabase. postgres:// URLs are normalised for psycopg 3.
+    database_url: str = "postgresql+psycopg://mounttrave:mounttrave@localhost:5432/mounttrave"
+    db_pool_size: int = 5
+
+    # CORS. ALLOWED_ORIGINS: comma-separated exact origins. ALLOWED_ORIGIN_REGEX: pattern for Vercel
+    # production + preview URLs (mounttrave.vercel.app, mounttrave-git-main-<team>.vercel.app, ...).
+    cors_origins: str = Field("http://localhost:3000,http://127.0.0.1:3000",
+                              validation_alias=AliasChoices("ALLOWED_ORIGINS", "CORS_ORIGINS"))
+    cors_origin_regex: str | None = Field(r"https://mounttrave[a-z0-9-]*\.vercel\.app",
+                                          validation_alias=AliasChoices("ALLOWED_ORIGIN_REGEX", "CORS_ORIGIN_REGEX"))
+
+    # Cache / rate limiting (Step 4). Local: redis://localhost:6379/0. Upstash: rediss://default:<token>@<host>:6379
+    redis_url: str | None = None
+
+    # Queue behind app.messaging.MessageQueue, chosen by QUEUE_URL:
+    #   http(s)://...  AWS SQS or LocalStack queue URL (local DevOps lab)
+    #   postgres / unset  jobs table in DATABASE_URL (free tier: no extra service, transactional outbox)
+    # QUEUE_BACKEND=sqs|postgres overrides the guess.
+    queue_url: str | None = Field(None, validation_alias=AliasChoices("QUEUE_URL", "SQS_QUEUE_URL"))
+    queue_backend: Literal["sqs", "postgres"] | None = None
+    aws_endpoint_url: str | None = None  # http://localhost:4566 for LocalStack
+    aws_region: str = "ap-south-1"
+    queue_visibility_timeout_s: int = 30
+    queue_max_attempts: int = 5
+
+    # Worker
+    worker_embedded: bool = False      # run the worker inside the API process (one free container)
+    worker_poll_wait_s: int = 10       # long-poll wait (SQS) or idle sleep ceiling (postgres)
+    worker_concurrency: int = 4
+    confirm_delay_s: float = 2.0       # simulated itinerary PDF + email time, so PENDING is visible in the UI
+    worker_failure_rate: float = 0.0   # chaos knob: fraction of messages that fail on purpose
+    reconcile_after_s: int = 60        # re-publish bookings stuck in PENDING longer than this
+
+    tax_rate_bp: int = 500  # 5.00 %, matches TAX_RATE in the frontend
+
+    @field_validator("queue_backend", "queue_url", "redis_url", "aws_endpoint_url", "cors_origin_regex", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v):
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_db_url(cls, v: str) -> str:
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
+
+    @property
+    def queue_kind(self) -> Literal["sqs", "postgres"]:
+        if self.queue_backend:
+            return self.queue_backend
+        return "sqs" if (self.queue_url or "").startswith(("http://", "https://")) else "postgres"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

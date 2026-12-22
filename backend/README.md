@@ -1,0 +1,79 @@
+# MountTrave API (backend)
+
+FastAPI booking service for the MountTrave site in `../`. Implements `../API_CONTRACT.md`.
+Python 3.13 · FastAPI · SQLAlchemy 2 · Postgres 16 · Alembic · SQS (LocalStack) or a Postgres job queue.
+
+```bash
+docker compose up --build        # API http://localhost:8000/api/v1/docs, plus worker, Postgres, LocalStack SQS
+# then in ../ :  NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1 NEXT_PUBLIC_USE_MOCK=false npm run dev
+```
+
+## How a booking works
+```
+Browser ──POST /bookings (Idempotency-Key)──▶ API ──┐ one transaction:
+                                                     │  SELECT departure FOR UPDATE
+                                                     │  check + decrement seats_left
+                                                     │  INSERT booking (PENDING) + idempotency key
+                                                     │  [postgres queue] INSERT job (outbox)
+                                                     └─ COMMIT ──▶ [sqs queue] publish booking.created
+Worker ◀── receive ── queue      render itinerary + email (simulated) ─▶ UPDATE booking CONFIRMED ─▶ ack
+Browser ──GET /bookings/{id} every 1.5 s──▶ PENDING … CONFIRMED
+```
+
+| Guarantee | How |
+|---|---|
+| No overselling | `SELECT … FOR UPDATE` on the departure row, plus `CHECK (seats_left >= 0)` |
+| Double-click / retry safe | Idempotency key stored with the booking in one transaction; key reuse with a different body → 422 |
+| Event never lost | Postgres backend: outbox in the same transaction. SQS backend: worker reconciler re-publishes bookings stuck PENDING > 60 s |
+| At-least-once delivery is safe | Worker locks the booking and only moves `PENDING → CONFIRMED`; duplicates and cancelled bookings are no-ops |
+| Poison messages | Exponential backoff, then DLQ (SQS redrive after 5 receives, or `jobs.status = 'dead'`) |
+
+## Configuration (all environment variables)
+| Variable | Local (compose) | Production ($0) |
+|---|---|---|
+| `DATABASE_URL` | compose Postgres | Neon/Supabase `postgres://…?sslmode=require` (normalised automatically) |
+| `QUEUE_URL` | LocalStack SQS URL → SQS backend | `postgres` → jobs table in the same DB |
+| `REDIS_URL` | — (Step 4) | Upstash `rediss://…` |
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | extra exact origins, comma-separated |
+| `ALLOWED_ORIGIN_REGEX` | default | default `https://mounttrave[a-z0-9-]*\.vercel\.app` (prod + previews) |
+| `WORKER_EMBEDDED` | `false` (separate worker) | `true` (one free container) |
+| `PORT` | 8000 | injected by the host |
+
+`QUEUE_BACKEND=sqs|postgres` overrides the guess from `QUEUE_URL`. The old names `SQS_QUEUE_URL` and `CORS_ORIGINS` still work.
+
+## Queue backends
+The API and worker only use `app/messaging/base.py:MessageQueue`.
+- SQS (`QUEUE_URL=http…`, default in docker compose): LocalStack locally; real SQS needs only the URL and no `AWS_ENDPOINT_URL`.
+- Postgres (`QUEUE_URL=postgres`): a `jobs` table read with `FOR UPDATE SKIP LOCKED`. No extra service, so it's the $0 production choice.
+- Upstash Redis/QStash later is one new class.
+
+## Running it at $0 in production
+`../render.yaml` is a ready Render blueprint: one free Docker web service running the API with the worker in-process, on Neon.
+Release command: `alembic upgrade head && python -m app.seed`. The seed rolls past departure dates forward a year, so the demo never runs out of trips.
+
+## Layout
+```
+app/
+  main.py               FastAPI app, CORS, request-id + JSON access log, embedded worker switch
+  config.py             env settings (pydantic-settings)
+  db.py  models.py      engine/session, SQLAlchemy models
+  schemas.py            request/response models (match ../lib/types.ts)
+  api/routes/           catalog.py  bookings.py  health.py
+  services/             catalog.py  bookings.py (locking, idempotency, pricing, confirm)
+  messaging/            base.py (interface)  sqs_queue.py  postgres_queue.py
+  worker.py             consumer loop, retries, DLQ, reconciler, graceful SIGTERM
+  seed.py seed_data.json  demo catalogue (copied to ../lib/catalog.json for the cold-start fallback)
+migrations/             Alembic
+scripts/localstack-init.sh  SQS queue + DLQ
+tests/                  pytest against real Postgres (concurrency, idempotency, worker, DLQ)
+```
+
+## Tests
+```bash
+docker compose up -d db
+pip install -r requirements-dev.txt
+DATABASE_URL=postgresql+psycopg://mounttrave:mounttrave@localhost:5432/mounttrave_test pytest -q
+```
+
+## Knobs for demos
+`CONFIRM_DELAY_S` (how long PENDING lasts), `WORKER_FAILURE_RATE=0.3` (watch retries and the DLQ), `docker compose stop worker` (bookings queue up, then drain when it's back).

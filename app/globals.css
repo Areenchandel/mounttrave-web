@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Components only use semantic tokens (bg-canvas, text-ink, border-line ...),
+ * so a visual direction is just a block of CSS variables under [data-theme].
+ * Spacing follows Tailwind's 4px base, used in 8px steps (2, 4, 6, 8, 12, 16, 24).
+ */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: var(--radius);
+  --shadow-e1: 0 1px 2px rgb(0 0 0 / var(--shadow-a)), 0 0 0 1px var(--line);
+  --shadow-e2: 0 2px 4px rgb(0 0 0 / var(--shadow-a)), 0 12px 32px -8px rgb(0 0 0 / calc(var(--shadow-a) * 2.2));
+  --shadow-e3: 0 24px 64px -16px rgb(0 0 0 / calc(var(--shadow-a) * 3.5));
+}
+
+/* Alpine Editorial Light (default) */
+:root, [data-theme="alpine"] {
+  --canvas: #f6f6f3;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --ink: #15181b;
+  --muted: #5b6168;
+  --faint: #8a9097;
+  --line: rgb(21 24 27 / 0.1);
+  --line-strong: rgb(21 24 27 / 0.22);
+  --accent: #1f3b4d;
+  --accent-ink: #ffffff;
+  --positive: #2f6b4f;
+  --warning: #a2561b;
+  --contour: rgb(21 24 27 / 0.12);
+  --radius: 20px;
+  --shadow-a: 0.06;
+  color-scheme: light;
+}
+
+/* Obsidian Luxury Dark */
+[data-theme="obsidian"] {
+  --canvas: #0d0e10;
+  --surface: #141518;
+  --raised: #1b1c20;
+  --ink: #f1eee8;
+  --muted: #a8a49c;
+  --faint: #75726c;
+  --line: rgb(241 238 232 / 0.1);
+  --line-strong: rgb(241 238 232 / 0.22);
+  --accent: #d6c3a0;
+  --accent-ink: #15130f;
+  --positive: #8fc4a4;
+  --warning: #e0a36a;
+  --contour: rgb(241 238 232 / 0.09);
+  --radius: 14px;
+  --shadow-a: 0.35;
+  color-scheme: dark;
+}
+
+/* Warm Earthy Adventure */
+[data-theme="earth"] {
+  --canvas: #efe8dd;
+  --surface: #f8f3eb;
+  --raised: #fffaf3;
+  --ink: #2a2119;
+  --muted: #6c5d4e;
+  --faint: #94836f;
+  --line: rgb(42 33 25 / 0.12);
+  --line-strong: rgb(42 33 25 / 0.26);
+  --accent: #a4472a;
+  --accent-ink: #fff8f0;
+  --positive: #4e6b3a;
+  --warning: #a4472a;
+  --contour: rgb(42 33 25 / 0.14);
+  --radius: 24px;
+  --shadow-a: 0.08;
+  color-scheme: light;
+}
+
+html { background: var(--canvas); }
+body { transition: background-color 0.4s ease, color 0.4s ease; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+@utility container-x {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  @media (width >= 640px) { padding-inline: 32px; }
+}
+
+@utility eyebrow {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Two-thumb price slider: two native range inputs stacked on one track. */
+.range-dual input {
+  position: absolute; inset: 0; width: 100%; height: 24px; margin: 0;
+  appearance: none; background: none; pointer-events: none;
+}
+.range-dual input::-webkit-slider-runnable-track { height: 24px; background: none; }
+.range-dual input::-moz-range-track { height: 24px; background: none; }
+.range-dual input::-webkit-slider-thumb {
+  appearance: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%;
+  border: 1.5px solid var(--ink); background: var(--surface); pointer-events: auto; cursor: grab;
+}
+.range-dual input::-moz-range-thumb {
+  width: 17px; height: 17px; border-radius: 50%;
+  border: 1.5px solid var(--ink); background: var(--surface); pointer-events: auto; cursor: grab;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

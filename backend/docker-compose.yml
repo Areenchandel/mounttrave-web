@@ -1,0 +1,88 @@
+# Local stack: Postgres + LocalStack SQS + migrate/seed job + API + worker.
+#   docker compose up --build            -> API on http://localhost:8000/api/v1/docs
+#   QUEUE_BACKEND=postgres docker compose up --build   -> same app on the free-tier queue backend
+name: mounttrave
+
+x-app: &app
+  build: .
+  image: mounttrave-api:local
+  environment: &app-env
+    DATABASE_URL: postgresql+psycopg://mounttrave:mounttrave@db:5432/mounttrave
+    QUEUE_URL: http://localstack:4566/000000000000/booking-events
+    QUEUE_BACKEND: ${QUEUE_BACKEND:-}          # set to "postgres" to try the free-tier queue
+    AWS_ENDPOINT_URL: http://localstack:4566
+    AWS_REGION: ap-south-1
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    CONFIRM_DELAY_S: ${CONFIRM_DELAY_S:-2}
+    WORKER_FAILURE_RATE: ${WORKER_FAILURE_RATE:-0}
+    ENVIRONMENT: local
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mounttrave
+      POSTGRES_PASSWORD: mounttrave
+      POSTGRES_DB: mounttrave
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mounttrave -d mounttrave"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  localstack:
+    # Pinned: 4.14 runs without an account token.
+    image: localstack/localstack:4.14
+    environment:
+      SERVICES: sqs
+      AWS_DEFAULT_REGION: ap-south-1
+    ports: ["4566:4566"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/health | grep -q '\"sqs\": \"\\(available\\|running\\)\"'"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  sqs-init:
+    # Creates the booking queue + DLQ (the local stand-in for Terraform's aws_sqs_queue).
+    image: localstack/localstack:4.14
+    entrypoint: ["sh", "/scripts/localstack-init.sh"]
+    environment:
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_DEFAULT_REGION: ap-south-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    volumes: ["./scripts:/scripts:ro"]
+    depends_on:
+      localstack: { condition: service_healthy }
+    restart: "no"
+
+  migrate:
+    <<: *app
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *app
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      sqs-init: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      sqs-init: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  pgdata:

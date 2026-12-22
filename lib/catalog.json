@@ -1,0 +1,731 @@
+{
+ "destinations": [
+  {
+   "slug": "leh-ladakh",
+   "name": "Leh Ladakh",
+   "region": "Ladakh",
+   "tagline": "High desert, higher passes",
+   "summary": "Monasteries on ridgelines, turquoise lakes and motorable passes above 5,000 m.",
+   "best_season": "Jun – Sep",
+   "peak_months": [ 6, 7, 8 ],
+   "base_altitude_m": 3500,
+   "max_altitude_m": 5359,
+   "photo": { "src": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1600&q=80", "alt": "Bare high-altitude Himalayan peaks under a clear sky" },
+   "featured": true
+  },
+  {
+   "slug": "shimla",
+   "name": "Shimla",
+   "region": "Himachal Pradesh",
+   "tagline": "Deodar ridges and the toy train",
+   "summary": "The old summer capital: ridge walks, heritage hotels, and the starting point for Churdhar and Spiti.",
+   "best_season": "Mar – Jun",
+   "peak_months": [ 4, 5, 6, 12 ],
+   "base_altitude_m": 2276,
+   "max_altitude_m": 4267,
+   "photo": { "src": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1600&q=80", "alt": "Sunlight falling through a tall conifer forest" },
+   "featured": true
+  },
+  {
+   "slug": "kasauli",
+   "name": "Kasauli",
+   "region": "Himachal Pradesh",
+   "tagline": "Misty pine-ridge weekends",
+   "summary": "A quiet cantonment town with short forest trails and long sunsets over the plains.",
+   "best_season": "All year",
+   "peak_months": [ 5, 6, 10 ],
+   "base_altitude_m": 1800,
+   "max_altitude_m": 1950,
+   "photo": { "src": "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1600&q=80", "alt": "Layered hills and a river valley in soft evening light" },
+   "featured": true
+  },
+  {
+   "slug": "dehradun",
+   "name": "Dehradun",
+   "region": "Uttarakhand",
+   "tagline": "Gateway to the Garhwal snows",
+   "summary": "Valley base for Mussoorie, the Kedarkantha winter trek and the road to the Valley of Flowers.",
+   "best_season": "All year",
+   "peak_months": [ 12, 1, 5 ],
+   "base_altitude_m": 640,
+   "max_altitude_m": 4298,
+   "photo": { "src": "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1600&q=80", "alt": "A green valley and lake below forested foothills" },
+   "featured": true
+  },
+  {
+   "slug": "dharamshala",
+   "name": "Dharamshala",
+   "region": "Himachal Pradesh",
+   "tagline": "Ridges under the Dhauladhar",
+   "summary": "Base town for Triund and the Dhauladhar ridge trails.",
+   "best_season": "Mar – Jun, Sep – Nov",
+   "peak_months": [ 4, 5, 10 ],
+   "base_altitude_m": 1457,
+   "max_altitude_m": 2850,
+   "photo": { "src": "https://images.unsplash.com/photo-1620684979162-e8ffbb2fd462?auto=format&fit=crop&w=1200&q=80", "alt": "Blue and green tents on a grassy ridge below a rocky Himalayan slope" },
+   "featured": false
+  },
+  {
+   "slug": "manali",
+   "name": "Manali",
+   "region": "Himachal Pradesh",
+   "tagline": "Kullu green to Lahaul grey",
+   "summary": "Starting point for Hampta Pass and the road to Chandratal.",
+   "best_season": "Jun – Sep",
+   "peak_months": [ 6, 7, 9 ],
+   "base_altitude_m": 2050,
+   "max_altitude_m": 4298,
+   "photo": { "src": "https://images.unsplash.com/photo-1584160813714-746df50bf24b?auto=format&fit=crop&w=1200&q=80", "alt": "Clear blue water of Chandratal lake below bare brown mountains" },
+   "featured": false
+  },
+  {
+   "slug": "parvati-valley",
+   "name": "Parvati Valley",
+   "region": "Himachal Pradesh",
+   "tagline": "Pine forest and hot springs",
+   "summary": "Kasol, Barshaini and the forest trail to Kheerganga.",
+   "best_season": "Apr – Jun, Sep – Nov",
+   "peak_months": [ 5, 6, 10 ],
+   "base_altitude_m": 1580,
+   "max_altitude_m": 2957,
+   "photo": { "src": "https://images.unsplash.com/photo-1609961245797-9cc9231012d8?auto=format&fit=crop&w=1200&q=80", "alt": "A river running past pine forest in the Parvati Valley" },
+   "featured": false
+  }
+ ],
+ "experiences": [
+  {
+   "slug": "trekking",
+   "title": "Guided treks",
+   "blurb": "Certified leaders, acclimatisation built into every route, groups of twelve or fewer.",
+   "photo": { "src": "https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1600&q=80", "alt": "Hikers with backpacks walking a mountain ridge" }
+  },
+  {
+   "slug": "camping",
+   "title": "High camps",
+   "blurb": "Four-season tents, hot meals and camp sites chosen for the sunrise.",
+   "photo": { "src": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=1600&q=80", "alt": "A lit tent pitched in the mountains at dusk" }
+  },
+  {
+   "slug": "road",
+   "title": "Road journeys",
+   "blurb": "Driver-led SUVs over Khardung La and Chang La, with oxygen on board.",
+   "photo": { "src": "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1600&q=80", "alt": "An open road leading toward distant hills" }
+  }
+ ],
+ "journeys": [
+  {
+   "slug": "markha-valley",
+   "name": "Markha Valley Trek",
+   "destination": "leh-ladakh",
+   "kind": "Trek",
+   "difficulty": "Moderate",
+   "days": 8,
+   "max_altitude_m": 5260,
+   "price": 24500,
+   "currency": "INR",
+   "rating": 4.8,
+   "reviews": 212,
+   "group_size": 12,
+   "photo": { "src": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80", "alt": "A snow-covered summit above rocky slopes" },
+   "summary": "Cross Ganda La and Kongmaru La through Hemis National Park, sleeping in village homestays.",
+   "highlights": [ "Kongmaru La at 5,260 m", "Homestays in Skiu and Markha", "Views of Kang Yatse" ],
+   "includes": [ "Homestays and camps", "All meals on trek", "Certified trek leader", "Permits and airport transfers" ],
+   "itinerary": [
+    { "day": 1, "title": "Arrive in Leh, rest", "alt": 3500, "detail": "Land at 3,500 m and do nothing. Rest and water matter more than sightseeing today." },
+    { "day": 2, "title": "Acclimatisation walk to Shanti Stupa", "alt": 3600, "detail": "An easy climb to the stupa and back to help your body adjust." },
+    { "day": 3, "title": "Zinchen to Yurutse", "alt": 4150, "detail": "Drive to Zinchen, then walk up a narrow gorge to the single house at Yurutse." },
+    { "day": 4, "title": "Cross Ganda La to Shingo", "alt": 4900, "detail": "The first pass. A steady climb to prayer flags, then a long descent to Shingo." },
+    { "day": 5, "title": "Descend to Skiu and Markha", "alt": 3800, "detail": "Follow the river through willow groves to the homestays of Skiu and Markha." },
+    { "day": 6, "title": "Hankar to Nimaling", "alt": 4700, "detail": "Climb past Hankar's ruined fort to the open pastures of Nimaling." },
+    { "day": 7, "title": "Cross Kongmaru La, drive to Leh", "alt": 5260, "detail": "An early start for the highest point of the trek, then down to the road and Leh." },
+    { "day": 8, "title": "Depart Leh", "alt": 3500, "detail": "Transfer to the airport after breakfast." }
+   ],
+   "departures": [
+    { "id": "markha-valley-2027-06-12", "date": "2027-06-12", "seats_total": 12, "seats_left": 3 },
+    { "id": "markha-valley-2027-07-03", "date": "2027-07-03", "seats_total": 12, "seats_left": 8 },
+    { "id": "markha-valley-2027-09-04", "date": "2027-09-04", "seats_total": 12, "seats_left": 10 }
+   ],
+   "tagline": "High-desert homestay trek",
+   "best_season": "Jun – Sep",
+   "seasons": [ "Summer", "Monsoon" ],
+   "distance_km": 65,
+   "effort": { "fitness": 3, "terrain": 3, "altitude": 5, "cold": 2, "note": "Two passes near 5,000 m. The trail is clear, but you need five to six hours of walking a day in thin air." },
+   "excludes": [ "Flights to Leh", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Quick-dry T-shirts and trek pants", "Fleece and windproof jacket", "Sun hat and sunglasses", "Down jacket for Nimaling" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Broken-in ankle-high trekking boots", "Trekking poles", "Camp sandals" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration", "Two passport photos for permits" ]
+    }
+   ],
+   "duration_label": null
+  },
+  {
+   "slug": "pangong-nubra",
+   "name": "Pangong & Nubra Road Journey",
+   "destination": "leh-ladakh",
+   "kind": "Road journey",
+   "difficulty": "Easy",
+   "days": 6,
+   "max_altitude_m": 5359,
+   "price": 32900,
+   "currency": "INR",
+   "rating": 4.7,
+   "reviews": 388,
+   "group_size": 10,
+   "photo": { "src": "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=80", "alt": "Still mountain lake with peaks reflected in the water" },
+   "summary": "Over Khardung La to the dunes of Hunder, then a night on the shore of Pangong Tso.",
+   "highlights": [ "Khardung La", "Lakeside camp at Pangong Tso", "Diskit Monastery" ],
+   "includes": [ "SUV with driver", "Hotels and lakeside camp", "Breakfast and dinner", "Oxygen in vehicle" ],
+   "itinerary": [
+    { "day": 1, "title": "Arrive in Leh, rest", "alt": 3500, "detail": "Airport pickup and a full rest day at 3,500 m." },
+    { "day": 2, "title": "Monasteries of the Indus valley", "alt": 3500, "detail": "Shey, Thiksey and Hemis monasteries at an easy pace." },
+    { "day": 3, "title": "Over Khardung La to Nubra", "alt": 5359, "detail": "Cross Khardung La and drop to the sand dunes at Hunder." },
+    { "day": 4, "title": "Along the Shyok to Pangong", "alt": 4250, "detail": "A rough and beautiful river road to the lakeshore camp." },
+    { "day": 5, "title": "Back to Leh via Chang La", "alt": 5360, "detail": "Sunrise at the lake, then over Chang La to Leh." },
+    { "day": 6, "title": "Depart Leh", "alt": 3500, "detail": "Transfer to the airport after breakfast." }
+   ],
+   "departures": [
+    { "id": "pangong-nubra-2027-05-22", "date": "2027-05-22", "seats_total": 10, "seats_left": 4 },
+    { "id": "pangong-nubra-2027-07-17", "date": "2027-07-17", "seats_total": 10, "seats_left": 7 },
+    { "id": "pangong-nubra-2027-09-11", "date": "2027-09-11", "seats_total": 10, "seats_left": 9 }
+   ],
+   "tagline": "High-pass road journey",
+   "best_season": "May – Sep",
+   "seasons": [ "Summer", "Monsoon" ],
+   "distance_km": 600,
+   "effort": { "fitness": 1, "terrain": 1, "altitude": 5, "cold": 2, "note": "Almost no walking. The altitude is the hard part, so the first two days stay in Leh." },
+   "excludes": [ "Flights to Leh", "Lunches", "Travel insurance", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Quick-dry T-shirts and trek pants", "Fleece and windproof jacket", "Sun hat and sunglasses", "Down jacket for the lake camp" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Comfortable walking shoes", "Warm socks" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration", "Inner Line Permit copies" ]
+    }
+   ],
+   "duration_label": null
+  },
+  {
+   "slug": "kedarkantha-winter",
+   "name": "Kedarkantha Trek",
+   "destination": "dehradun",
+   "kind": "Trek",
+   "difficulty": "Easy–Moderate",
+   "days": 6,
+   "max_altitude_m": 3810,
+   "price": 11500,
+   "currency": "INR",
+   "rating": 4.9,
+   "reviews": 640,
+   "group_size": 15,
+   "photo": { "src": "https://images.unsplash.com/photo-1642498709557-b1bd711dd68b?auto=format&fit=crop&w=1200&q=80", "alt": "Trekkers climbing a snow slope toward a rocky summit" },
+   "summary": "Snow trek from Sankri through pine forest to a summit facing Swargarohini.",
+   "highlights": [ "Summit sunrise at 3,810 m", "Juda ka Talab frozen lake", "Snow camps" ],
+   "includes": [ "Dehradun pickup and drop", "Camps and guesthouse", "All meals on trek", "Microspikes and gaiters" ],
+   "itinerary": [
+    { "day": 1, "title": "Dehradun to Sankri", "alt": 1950, "detail": "A ten-hour drive along the Yamuna and Tons valleys to the village of Sankri." },
+    { "day": 2, "title": "Sankri to Juda ka Talab", "alt": 2800, "detail": "Climb through pine and maple to the frozen lake at Juda ka Talab." },
+    { "day": 3, "title": "To Kedarkantha base", "alt": 3400, "detail": "A short day across snow meadows to base camp, with the summit in view." },
+    { "day": 4, "title": "Summit and back to base", "alt": 3810, "detail": "Start at 3 am, reach the top for sunrise, and slide most of the way back." },
+    { "day": 5, "title": "Descend to Sankri", "alt": 1950, "detail": "Retrace the trail through the forest to a hot shower in Sankri." },
+    { "day": 6, "title": "Return to Dehradun", "alt": 640, "detail": "Drive back, reaching Dehradun by evening." }
+   ],
+   "departures": [
+    { "id": "kedarkantha-winter-2027-01-23", "date": "2027-01-23", "seats_total": 15, "seats_left": 7 },
+    { "id": "kedarkantha-winter-2027-02-20", "date": "2027-02-20", "seats_total": 15, "seats_left": 11 },
+    { "id": "kedarkantha-winter-2027-03-13", "date": "2027-03-13", "seats_total": 15, "seats_left": 15 }
+   ],
+   "tagline": "Winter snow trek",
+   "best_season": "Dec – Apr",
+   "seasons": [ "Winter" ],
+   "distance_km": 20,
+   "effort": { "fitness": 2, "terrain": 3, "altitude": 3, "cold": 5, "note": "Short days and a gentle trail. Summit morning is steep, on hard snow, and well below freezing." },
+   "excludes": [ "Travel to the start city", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Thermal base layers (2 sets)", "Down jacket", "Fleece mid-layer", "Waterproof gloves and woollen cap", "UV sunglasses" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Waterproof ankle-high boots", "Woollen socks (4 pairs)", "Trekking poles" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration" ]
+    }
+   ],
+   "duration_label": null
+  },
+  {
+   "slug": "churdhar-peak",
+   "name": "Churdhar Peak Trek",
+   "destination": "shimla",
+   "kind": "Trek",
+   "difficulty": "Moderate",
+   "days": 3,
+   "max_altitude_m": 3647,
+   "price": 8900,
+   "currency": "INR",
+   "rating": 4.7,
+   "reviews": 156,
+   "group_size": 12,
+   "photo": { "src": "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=1200&q=80", "alt": "A path leading into a quiet forest" },
+   "summary": "A steep climb through oak and deodar to the outer Himalaya's highest summit.",
+   "highlights": [ "Summit at 3,647 m", "Shirgul Maharaj temple", "Gangotri range views" ],
+   "includes": [ "Pickup from Shimla", "Camp and dharamshala stay", "All meals on trek", "Trek leader" ],
+   "itinerary": [
+    { "day": 1, "title": "Shimla to Nohradhar, climb to Teesri", "alt": 2900, "detail": "Drive to Nohradhar and climb through oak forest to camp at Teesri." },
+    { "day": 2, "title": "Summit Churdhar", "alt": 3647, "detail": "Scramble over the last boulders to the Shiva statue on the summit." },
+    { "day": 3, "title": "Descend and drive to Shimla", "alt": 2276, "detail": "Walk down after breakfast and drive to Shimla." }
+   ],
+   "departures": [
+    { "id": "churdhar-peak-2027-04-24", "date": "2027-04-24", "seats_total": 12, "seats_left": 4 },
+    { "id": "churdhar-peak-2027-05-15", "date": "2027-05-15", "seats_total": 12, "seats_left": 9 }
+   ],
+   "tagline": "Outer Himalaya summit trek",
+   "best_season": "Apr – Jun, Sep – Nov",
+   "seasons": [ "Summer" ],
+   "distance_km": 36,
+   "effort": { "fitness": 4, "terrain": 3, "altitude": 3, "cold": 3, "note": "Long days with a big height gain. Boulders near the summit need steady feet." },
+   "excludes": [ "Travel to the start city", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Quick-dry T-shirts and trek pants", "Fleece and windproof jacket", "Sun hat and sunglasses", "Down jacket for the summit" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Broken-in ankle-high trekking boots", "Trekking poles", "Camp sandals" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration" ]
+    }
+   ],
+   "duration_label": null
+  },
+  {
+   "slug": "chadar-frozen-river",
+   "name": "Chadar Frozen River Trek",
+   "destination": "leh-ladakh",
+   "kind": "Trek",
+   "difficulty": "Challenging",
+   "days": 9,
+   "max_altitude_m": 3500,
+   "price": 29900,
+   "currency": "INR",
+   "rating": 4.6,
+   "reviews": 97,
+   "group_size": 14,
+   "photo": { "src": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=80", "alt": "Snowy mountains under a starry night sky" },
+   "summary": "Walk the frozen Zanskar between canyon walls, sleeping in caves at minus twenty.",
+   "highlights": [ "The frozen Zanskar", "Nerak frozen waterfall", "Cave camps" ],
+   "includes": [ "Camps and -25 °C sleeping bags", "All meals on trek", "Support staff", "Medical check fees" ],
+   "itinerary": [
+    { "day": 1, "title": "Arrive in Leh", "alt": 3500, "detail": "Land in Leh and rest." },
+    { "day": 2, "title": "Acclimatisation", "alt": 3500, "detail": "Short walks around town to adjust." },
+    { "day": 3, "title": "Medical check and permits", "alt": 3500, "detail": "Medical check at the tourist centre and permits." },
+    { "day": 4, "title": "Shingra Koma to Tilad Sumdo", "alt": 3170, "detail": "Drive to the road head and take the first steps on ice." },
+    { "day": 5, "title": "To Tibb cave", "alt": 3225, "detail": "Learn the penguin walk between canyon walls." },
+    { "day": 6, "title": "To Nerak waterfall", "alt": 3390, "detail": "Reach the frozen waterfall, five storeys high." },
+    { "day": 7, "title": "Back to Tibb", "alt": 3225, "detail": "Turn back, as the ice is never the same twice." },
+    { "day": 8, "title": "Out to Leh", "alt": 3500, "detail": "Last stretch on the river, then drive to Leh." },
+    { "day": 9, "title": "Depart Leh", "alt": 3500, "detail": "Transfer to the airport." }
+   ],
+   "departures": [
+    { "id": "chadar-frozen-river-2027-01-30", "date": "2027-01-30", "seats_total": 14, "seats_left": 7 },
+    { "id": "chadar-frozen-river-2027-02-13", "date": "2027-02-13", "seats_total": 14, "seats_left": 11 }
+   ],
+   "tagline": "Frozen river expedition",
+   "best_season": "Jan – Feb",
+   "seasons": [ "Winter" ],
+   "distance_km": 62,
+   "effort": { "fitness": 3, "terrain": 4, "altitude": 3, "cold": 5, "note": "The walking is flat. The cold, down to -25 °C, and changing ice make this a serious trek." },
+   "excludes": [ "Flights to Leh", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Thermal base layers (2 sets)", "Down jacket", "Fleece mid-layer", "Waterproof gloves and woollen cap", "UV sunglasses", "Balaclava" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Gumboots (provided in Leh)", "Woollen socks (6 pairs)", "Trekking pole" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration", "Travel insurance papers (mandatory)" ]
+    }
+   ],
+   "duration_label": null
+  },
+  {
+   "slug": "kasauli-pine-ridge",
+   "name": "Kasauli Pine Ridge Retreat",
+   "destination": "kasauli",
+   "kind": "Retreat",
+   "difficulty": "Easy",
+   "days": 3,
+   "max_altitude_m": 1950,
+   "price": 7400,
+   "currency": "INR",
+   "rating": 4.4,
+   "reviews": 289,
+   "group_size": 14,
+   "photo": { "src": "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?auto=format&fit=crop&w=1200&q=80", "alt": "Green rolling hills under a bright sky" },
+   "summary": "Pine-forest walks, the Gilbert Trail at sunset and slow mornings in the old bazaar.",
+   "highlights": [ "Gilbert Trail", "Sunset Point", "Heritage walk" ],
+   "includes": [ "Boutique stay", "Breakfast and dinner", "Guided walks", "Pickup from Chandigarh" ],
+   "itinerary": [
+    { "day": 1, "title": "Chandigarh to Kasauli, sunset walk", "alt": 1800, "detail": "Drive up from Chandigarh and walk to Sunset Point." },
+    { "day": 2, "title": "Gilbert Trail and bazaar", "alt": 1950, "detail": "The full Gilbert Trail in the morning, bazaar and old church after lunch." },
+    { "day": 3, "title": "Morning walk, return", "alt": 1800, "detail": "One last forest walk, then back to Chandigarh." }
+   ],
+   "departures": [
+    { "id": "kasauli-pine-ridge-2027-02-05", "date": "2027-02-05", "seats_total": 14, "seats_left": 13 },
+    { "id": "kasauli-pine-ridge-2027-03-05", "date": "2027-03-05", "seats_total": 14, "seats_left": 5 }
+   ],
+   "tagline": "Pine-ridge walking weekend",
+   "best_season": "All year",
+   "seasons": [ "Winter", "Summer", "Monsoon" ],
+   "distance_km": 14,
+   "effort": { "fitness": 1, "terrain": 1, "altitude": 1, "cold": 1, "note": "Easy forest paths. Suitable for families and first-time walkers." },
+   "excludes": [ "Lunches", "Travel insurance", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Light layers", "A warm jacket for the evenings", "Umbrella or rain jacket" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Walking shoes with good grip" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID" ]
+    }
+   ],
+   "duration_label": null
+  },
+  {
+   "slug": "triund-indrahar",
+   "name": "Triund & Indrahar Pass",
+   "destination": "dharamshala",
+   "kind": "Trek",
+   "difficulty": "Easy",
+   "days": 3,
+   "duration_label": "2–3",
+   "max_altitude_m": 2850,
+   "price": 2499,
+   "currency": "INR",
+   "rating": 4.6,
+   "reviews": 512,
+   "group_size": 15,
+   "photo": { "src": "https://images.unsplash.com/photo-1620684979162-e8ffbb2fd462?auto=format&fit=crop&w=1200&q=80", "alt": "Blue and green tents on a grassy ridge below a rocky Himalayan slope" },
+   "summary": "A ridge-top camp above McLeod Ganj, with the granite wall of the Dhauladhar and Indrahar Pass straight ahead.",
+   "tagline": "Weekend ridge trek",
+   "best_season": "Mar – Jun, Sep – Nov",
+   "seasons": [ "Summer" ],
+   "distance_km": 14,
+   "effort": { "fitness": 2, "terrain": 2, "altitude": 2, "cold": 2, "note": "One steady climb of about four hours on a clear path. A good first Himalayan trek." },
+   "highlights": [ "Sunset and sunrise from the ridge", "Views up to Indrahar Pass", "Kangra Valley lights at night" ],
+   "includes": [ "Shared transfer from McLeod Ganj", "Tents and sleeping bags", "Meals from dinner on day 1", "Certified trek leader" ],
+   "excludes": [ "Indrahar Pass summit (4,342 m, a longer climb with its own permit)", "Travel to the start city", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Quick-dry T-shirts and trek pants", "Fleece and windproof jacket", "Sun hat and sunglasses", "Light rain jacket" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Broken-in ankle-high trekking boots", "Trekking poles", "Camp sandals" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration" ]
+    }
+   ],
+   "itinerary": [
+    { "day": 1, "title": "McLeod Ganj to Triund ridge", "alt": 2850, "detail": "Walk from Gallu Devi temple through oak and rhododendron, then up the last zigzags to camp." },
+    { "day": 2, "title": "Ridge walk below Indrahar Pass", "alt": 2850, "detail": "Sunrise on the Dhauladhar and an easy walk along the ridge. Weekend groups can go down this afternoon." },
+    { "day": 3, "title": "Descend to McLeod Ganj", "alt": 1770, "detail": "A slow breakfast at camp and three hours downhill to the cafes of McLeod Ganj." }
+   ],
+   "departures": [
+    { "id": "triund-indrahar-2027-03-19", "date": "2027-03-19", "seats_total": 15, "seats_left": 9 },
+    { "id": "triund-indrahar-2027-04-16", "date": "2027-04-16", "seats_total": 15, "seats_left": 4 },
+    { "id": "triund-indrahar-2027-05-21", "date": "2027-05-21", "seats_total": 15, "seats_left": 12 },
+    { "id": "triund-indrahar-2027-10-15", "date": "2027-10-15", "seats_total": 15, "seats_left": 15 }
+   ]
+  },
+  {
+   "slug": "hampta-pass",
+   "name": "Hampta Pass & Chandratal",
+   "destination": "manali",
+   "kind": "Trek",
+   "difficulty": "Moderate",
+   "days": 5,
+   "duration_label": null,
+   "max_altitude_m": 4298,
+   "price": 16500,
+   "currency": "INR",
+   "rating": 4.8,
+   "reviews": 431,
+   "group_size": 14,
+   "photo": { "src": "https://images.unsplash.com/photo-1584160813714-746df50bf24b?auto=format&fit=crop&w=1200&q=80", "alt": "Clear blue water of Chandratal lake below bare brown mountains" },
+   "summary": "Cross from the green Kullu Valley to the bare mountains of Lahaul in one day, then drive to the blue lake of Chandratal.",
+   "tagline": "Crossover valley trek",
+   "best_season": "Jun – Sep",
+   "seasons": [ "Summer", "Monsoon" ],
+   "distance_km": 26,
+   "effort": { "fitness": 3, "terrain": 4, "altitude": 4, "cold": 3, "note": "Pass day is eight to nine hours with snow patches, and there is a cold stream crossing." },
+   "highlights": [ "Hampta Pass at 14,100 ft", "Green to desert in a single day", "Chandratal, the moon lake" ],
+   "includes": [ "Transfers from Manali and back", "Camps and sleeping bags", "All meals on trek", "Certified leader, ropes and microspikes" ],
+   "excludes": [ "Travel to the start city", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Rain jacket and rain pants", "Quick-dry layers (cotton stays wet)", "Fleece for the evenings", "Spare socks in a dry bag", "Down jacket" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Broken-in ankle-high trekking boots", "Trekking poles", "Camp sandals", "Water shoes for the stream" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration" ]
+    }
+   ],
+   "itinerary": [
+    { "day": 1, "title": "Manali to Jobra, walk to Chika", "alt": 3100, "detail": "Drive the hairpins to Jobra and walk two hours beside the Rani Nallah." },
+    { "day": 2, "title": "Chika to Balu ka Ghera", "alt": 3600, "detail": "Meadows and boulders below waterfalls, ending at a wide riverside camp." },
+    { "day": 3, "title": "Cross Hampta Pass to Siagoru", "alt": 4298, "detail": "The big day. Climb to the pass, look back at green, look ahead at desert, and descend steeply." },
+    { "day": 4, "title": "Siagoru to Chatru, drive to Chandratal", "alt": 4250, "detail": "Cross the stream early, walk out to the road, then visit the lake if the road is open." },
+    { "day": 5, "title": "Drive to Manali", "alt": 2050, "detail": "Return through Lahaul, reaching Manali by late afternoon." }
+   ],
+   "departures": [
+    { "id": "hampta-pass-2027-06-18", "date": "2027-06-18", "seats_total": 14, "seats_left": 5 },
+    { "id": "hampta-pass-2027-07-09", "date": "2027-07-09", "seats_total": 14, "seats_left": 10 },
+    { "id": "hampta-pass-2027-08-20", "date": "2027-08-20", "seats_total": 14, "seats_left": 14 },
+    { "id": "hampta-pass-2027-09-10", "date": "2027-09-10", "seats_total": 14, "seats_left": 8 }
+   ]
+  },
+  {
+   "slug": "spiti-valley-circuit",
+   "name": "Spiti Valley Circuit",
+   "destination": "shimla",
+   "kind": "Expedition",
+   "difficulty": "Moderate–Challenging",
+   "days": 7,
+   "duration_label": null,
+   "max_altitude_m": 4267,
+   "price": 27900,
+   "currency": "INR",
+   "rating": 4.9,
+   "reviews": 268,
+   "group_size": 12,
+   "photo": { "src": "https://images.unsplash.com/photo-1653844573020-71f77a0ccb8c?auto=format&fit=crop&w=1200&q=80", "alt": "Key Monastery stacked on a rocky hill in the Spiti Valley" },
+   "summary": "From Shimla through Kinnaur into the cold desert, with day hikes between thousand-year-old monasteries and high villages.",
+   "tagline": "High-altitude expedition",
+   "best_season": "Jun – Sep",
+   "seasons": [ "Summer", "Monsoon" ],
+   "distance_km": 38,
+   "effort": { "fitness": 3, "terrain": 3, "altitude": 4, "cold": 3, "note": "Moderate day hikes, but five nights above 3,000 m and long mountain drives make it demanding." },
+   "highlights": [ "Key Monastery on its hill", "Tabo's thousand-year-old murals", "Kibber, one of the highest villages in the valley" ],
+   "includes": [ "4x4 with a local driver", "Homestays and guesthouses", "Breakfast and dinner", "Trek leader and oxygen in the vehicle" ],
+   "excludes": [ "Lunches", "Travel to the start city", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Quick-dry T-shirts and trek pants", "Fleece and windproof jacket", "Sun hat and sunglasses", "Down jacket", "Thermal base layers" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Broken-in ankle-high trekking boots", "Trekking poles", "Camp sandals" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration", "ID copies for checkposts" ]
+    }
+   ],
+   "itinerary": [
+    { "day": 1, "title": "Shimla to Sangla", "alt": 2700, "detail": "Follow the Sutlej into Kinnaur, with apple orchards and slate roofs." },
+    { "day": 2, "title": "Sangla to Nako", "alt": 3625, "detail": "Past Khab, where the Spiti river meets the Sutlej, to a village around a small lake." },
+    { "day": 3, "title": "Nako to Tabo, cave hike", "alt": 3280, "detail": "Visit the mud-walled monastery and hike to the meditation caves above it." },
+    { "day": 4, "title": "Dhankar lake hike, on to Kaza", "alt": 4140, "detail": "Climb from the cliff monastery to Dhankar lake, then drive to Kaza." },
+    { "day": 5, "title": "Key Monastery and Kibber hike", "alt": 4267, "detail": "Morning prayers at Key, then a walk on the high plateau around Kibber." },
+    { "day": 6, "title": "Kaza to Kalpa", "alt": 2960, "detail": "The long drive back, with sunset on Kinnaur Kailash." },
+    { "day": 7, "title": "Kalpa to Shimla", "alt": 2276, "detail": "Drive down to Shimla, arriving in the evening." }
+   ],
+   "departures": [
+    { "id": "spiti-valley-circuit-2027-06-05", "date": "2027-06-05", "seats_total": 12, "seats_left": 3 },
+    { "id": "spiti-valley-circuit-2027-07-10", "date": "2027-07-10", "seats_total": 12, "seats_left": 8 },
+    { "id": "spiti-valley-circuit-2027-08-07", "date": "2027-08-07", "seats_total": 12, "seats_left": 12 },
+    { "id": "spiti-valley-circuit-2027-09-18", "date": "2027-09-18", "seats_total": 12, "seats_left": 6 }
+   ]
+  },
+  {
+   "slug": "valley-of-flowers",
+   "name": "Valley of Flowers & Hemkund Sahib",
+   "destination": "dehradun",
+   "kind": "Trek",
+   "difficulty": "Moderate",
+   "days": 6,
+   "duration_label": null,
+   "max_altitude_m": 4298,
+   "price": 13500,
+   "currency": "INR",
+   "rating": 4.8,
+   "reviews": 574,
+   "group_size": 15,
+   "photo": { "src": "https://images.unsplash.com/photo-1723871493526-79bfa8d9402e?auto=format&fit=crop&w=1200&q=80", "alt": "Pink wildflowers above a stream in a cloudy green valley in Uttarakhand" },
+   "summary": "Walk into a UNESCO-listed valley in full bloom, then climb to the glacial lake and gurudwara of Hemkund Sahib.",
+   "tagline": "Monsoon alpine meadows",
+   "best_season": "Jul – Sep",
+   "seasons": [ "Monsoon" ],
+   "distance_km": 38,
+   "effort": { "fitness": 3, "terrain": 3, "altitude": 4, "cold": 2, "note": "Paved paths but plenty of climbing. The Hemkund day gains over 1,100 m, often in rain." },
+   "highlights": [ "Hundreds of alpine flower species", "Hemkund Sahib at 14,100 ft", "Brahma Kamal in bloom" ],
+   "includes": [ "Rishikesh pickup and drop", "Guesthouses in Ghangaria and Govindghat", "Breakfast and dinner", "National park permits" ],
+   "excludes": [ "Lunches", "Mule or helicopter to Ghangaria", "Travel to the start city", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Rain jacket and rain pants", "Quick-dry layers (cotton stays wet)", "Fleece for the evenings", "Spare socks in a dry bag", "Head covering for the gurudwara" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Broken-in ankle-high trekking boots", "Trekking poles", "Camp sandals" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration" ]
+    }
+   ],
+   "itinerary": [
+    { "day": 1, "title": "Rishikesh to Govindghat", "alt": 1830, "detail": "A full day's drive past the river confluences of the Alaknanda." },
+    { "day": 2, "title": "Govindghat to Ghangaria", "alt": 3050, "detail": "A steady climb beside the Lakshman Ganga through forest and small tea stalls." },
+    { "day": 3, "title": "Into the Valley of Flowers", "alt": 3500, "detail": "A whole day in the meadows. Carry lunch and leave the park by 5 pm." },
+    { "day": 4, "title": "Hemkund Sahib and back", "alt": 4298, "detail": "A steep morning to the lake, a hot langar meal, and back down to Ghangaria." },
+    { "day": 5, "title": "Ghangaria to Govindghat", "alt": 1830, "detail": "Walk down to the road. Time for Mana village if the weather allows." },
+    { "day": 6, "title": "Return to Rishikesh", "alt": 340, "detail": "Drive back, arriving by evening." }
+   ],
+   "departures": [
+    { "id": "valley-of-flowers-2027-07-17", "date": "2027-07-17", "seats_total": 15, "seats_left": 4 },
+    { "id": "valley-of-flowers-2027-08-07", "date": "2027-08-07", "seats_total": 15, "seats_left": 9 },
+    { "id": "valley-of-flowers-2027-08-28", "date": "2027-08-28", "seats_total": 15, "seats_left": 13 }
+   ]
+  },
+  {
+   "slug": "kheerganga",
+   "name": "Kheerganga Trek",
+   "destination": "parvati-valley",
+   "kind": "Trek",
+   "difficulty": "Easy",
+   "days": 2,
+   "duration_label": null,
+   "max_altitude_m": 2957,
+   "price": 2999,
+   "currency": "INR",
+   "rating": 4.5,
+   "reviews": 689,
+   "group_size": 15,
+   "photo": { "src": "https://images.unsplash.com/photo-1609961245797-9cc9231012d8?auto=format&fit=crop&w=1200&q=80", "alt": "A river running past pine forest in the Parvati Valley" },
+   "summary": "A forest walk past waterfalls to a hot spring in the open, high in the Parvati Valley.",
+   "tagline": "Forest and hot springs trek",
+   "best_season": "Apr – Jun, Sep – Nov",
+   "seasons": [ "Summer" ],
+   "distance_km": 24,
+   "effort": { "fitness": 2, "terrain": 2, "altitude": 2, "cold": 2, "note": "About five hours up on a well-used forest trail. Some stretches are slippery after rain." },
+   "highlights": [ "Soak in the natural hot spring", "Rudra Nag waterfall", "Deodar and pine forest" ],
+   "includes": [ "Shared transfer from Kasol", "Overnight stay near the springs", "Dinner and breakfast", "Local trek leader" ],
+   "excludes": [ "Travel to the start city", "Travel insurance", "Personal gear rental", "Tips and personal expenses" ],
+   "packing": [
+    {
+     "group": "Clothing",
+     "items": [ "Quick-dry T-shirts and trek pants", "Fleece and windproof jacket", "Sun hat and sunglasses", "Swimwear and a quick-dry towel", "Light rain jacket" ]
+    },
+    {
+     "group": "On your feet",
+     "items": [ "Broken-in ankle-high trekking boots", "Trekking poles", "Camp sandals" ]
+    },
+    {
+     "group": "Health and daypack",
+     "items": [ "Personal medicines", "Sunscreen SPF 50 and lip balm", "Two 1-litre water bottles", "Headlamp with spare batteries" ]
+    },
+    {
+     "group": "Documents",
+     "items": [ "Government photo ID", "Medical fitness declaration" ]
+    }
+   ],
+   "itinerary": [
+    { "day": 1, "title": "Barshaini to Kheerganga", "alt": 2957, "detail": "Through Nakthan village and past Rudra Nag, then a forest climb to the hot spring." },
+    { "day": 2, "title": "Morning soak, descend to Barshaini", "alt": 2200, "detail": "Bathe before the crowds, then walk down for lunch in Kasol." }
+   ],
+   "departures": [
+    { "id": "kheerganga-2027-04-10", "date": "2027-04-10", "seats_total": 15, "seats_left": 6 },
+    { "id": "kheerganga-2027-05-08", "date": "2027-05-08", "seats_total": 15, "seats_left": 2 },
+    { "id": "kheerganga-2027-06-12", "date": "2027-06-12", "seats_total": 15, "seats_left": 11 },
+    { "id": "kheerganga-2027-10-02", "date": "2027-10-02", "seats_total": 15, "seats_left": 15 }
+   ]
+  }
+ ],
+ "addons": [
+  { "slug": "gear-rental", "name": "Gear rental", "blurb": "Boots, poles, down jacket and rain shell, fitted before you start.", "price": 250, "unit": "guest_day" },
+  { "slug": "basecamp-pickup", "name": "Private basecamp pickup", "blurb": "A private cab from the nearest station or airport instead of the shared transfer.", "price": 900, "unit": "guest" },
+  { "slug": "travel-insurance", "name": "Travel insurance", "blurb": "Medical, evacuation and trip-cancellation cover for the full trip.", "price": 65, "unit": "guest_day" }
+ ]
+}
