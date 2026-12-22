@@ -64,11 +64,17 @@ Endpoints used: `GET /destinations`, `GET /experiences`, `GET /journeys`, `GET /
 `GET /treks/{slug}/availability`, `GET /addons`, `POST /bookings` (with `Idempotency-Key`), `GET /bookings/{id}`. See `API_CONTRACT.md`.
 
 ## Running against the real backend
-```bash
-cd backend && docker compose up --build      # API on :8000
-cd .. && NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1 NEXT_PUBLIC_USE_MOCK=false npm run dev
-```
-See `backend/README.md`. Leave the variables unset and the site keeps using the in-browser mock.
+Needs Docker. Works the same in PowerShell, Git Bash, macOS and Linux:
+
+1. Create `.env.local` in the repo root (or copy `.env.example`) with:
+   ```
+   NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+   NEXT_PUBLIC_USE_MOCK=false
+   ```
+2. Terminal 1: `cd backend`, then `docker compose up --build` (API on http://localhost:8000/api/v1/docs).
+3. Terminal 2: `npm run dev` (restart it if it was already running, so it picks up `.env.local`).
+
+See `backend/README.md`. Delete `.env.local` and the site goes back to the in-browser mock.
 
 ## Photography
 Trek photos are Unsplash URLs in `backend/app/seed_data.json`; the hero and closing photos are in `lib/mock-data.ts` (`PHOTOS`). `Photo` builds a responsive `srcset` from them.
