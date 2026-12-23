@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Date** | 23 December 2026, 3:23 pm IST |
+| **Date** | 23 December 2026, 3:24 pm IST |
 | **Length** | 306 seconds of downtime recorded. Checks run every 5 minutes, so the real length is not exact; the API took over 3 minutes to wake |
 | **Effect** | No live seats, prices or bookings. The site still opened, with its built-in copy of the treks |
 | **Guests affected** | None known. The site had gone live that day |
@@ -16,9 +16,10 @@ Render's documentation says about one minute. Ours took more than three, and ans
 | Time | What happened |
 |---|---|
 | Before 3:23 pm | Nobody uses the API for 15 minutes. Render stops it |
-| 3:23 pm | UptimeRobot is switched on. Its first check gets no healthy answer and also wakes the API |
+| 3:23 pm | UptimeRobot is switched on |
+| 3:24 pm | Its first check gets `502 Bad Gateway`, and the incident opens. The request also wakes the API |
 | over 3 minutes later | The API answers again |
-| about 3:28 pm | The next check passes, and the incident closes at 306 seconds |
+| about 3:29 pm | The next check passes, and the incident closes at 306 seconds |
 | later that day | `/status` goes live and shows the incident |
 
 ## Why it happened
