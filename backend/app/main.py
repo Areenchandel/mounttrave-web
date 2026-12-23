@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     if settings.worker_embedded:
         # Free-tier mode: one container runs the API and the worker loop.
         from app.worker import Worker
-        worker = Worker()
+        worker = Worker(embedded=True)
         threading.Thread(target=worker.run, name="embedded-worker", daemon=True).start()
         log.info("embedded worker started", extra={"queue": settings.queue_kind})
     yield

@@ -13,6 +13,7 @@ engine = create_engine(
     max_overflow=settings.db_pool_size,
     pool_pre_ping=True,      # serverless Postgres (Neon) drops idle connections
     pool_recycle=300,
+    connect_args={"prepare_threshold": None},  # keeps pooled (PgBouncer) connection strings working
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 

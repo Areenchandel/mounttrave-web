@@ -37,6 +37,8 @@ Browser ──GET /bookings/{id} every 1.5 s──▶ PENDING … CONFIRMED
 | `ALLOWED_ORIGINS` | `http://localhost:3000` | extra exact origins, comma-separated |
 | `ALLOWED_ORIGIN_REGEX` | default | default `https://mounttrave[a-z0-9-]*\.vercel\.app` (prod + previews) |
 | `WORKER_EMBEDDED` | `false` (separate worker) | `true` (one free container) |
+| `MIGRATE_ON_START` | unset (compose has a `migrate` job) | `true` (migrate + seed before the API starts) |
+| `WORKER_QUIET_AFTER_S` | not used | 120: the embedded worker stops polling after this long without a job, so Neon can suspend |
 | `PORT` | 8000 | injected by the host |
 
 `QUEUE_BACKEND=sqs|postgres` overrides the guess from `QUEUE_URL`. The old names `SQS_QUEUE_URL` and `CORS_ORIGINS` still work.
@@ -49,7 +51,11 @@ The API and worker only use `app/messaging/base.py:MessageQueue`.
 
 ## Running it at $0 in production
 `../render.yaml` is a ready Render blueprint: one free Docker web service running the API with the worker in-process, on Neon.
-Release command: `alembic upgrade head && python -m app.seed`. The seed rolls past departure dates forward a year, so the demo never runs out of trips.
+Render's pre-deploy command is paid-only, so `MIGRATE_ON_START=true` runs `alembic upgrade head && python -m app.seed` when the container starts. The seed rolls past departure dates forward a year, so the demo never runs out of trips.
+
+Neon's free plan has 100 CU-hours a month, about 400 hours at the smallest size, so the database has to sleep when nobody is using it.
+The embedded worker therefore stops polling after two quiet minutes and is woken in-process when a booking commits (plus one safety poll an hour).
+Point uptime monitors at `/healthz`, which never touches the database, not `/readyz`.
 
 ## Layout
 ```

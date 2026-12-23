@@ -9,12 +9,13 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
-    preDeployCommand: alembic upgrade head && python -m app.seed
     envVars:
       - key: DATABASE_URL
         sync: false               # Neon connection string (postgres://...?sslmode=require)
       - key: QUEUE_URL
         value: postgres           # jobs table in Neon; no extra service
+      - key: MIGRATE_ON_START     # preDeployCommand is paid-only on Render
+        value: "true"
       - key: WORKER_EMBEDDED
         value: "true"             # worker runs inside the API container
       - key: ALLOWED_ORIGINS

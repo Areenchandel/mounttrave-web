@@ -1,3 +1,5 @@
+import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -161,3 +163,31 @@ def test_hash_without_addons_matches_step_1(booking_body):
     from app.services.bookings import request_hash
     old = hashlib.sha256(json.dumps(booking_body, sort_keys=True).encode()).hexdigest()
     assert request_hash(BookingCreate(**booking_body)) == old
+
+
+def test_quiet_embedded_worker_wakes_on_booking(client, booking_body, monkeypatch):
+    """The embedded worker stops querying when idle (so Neon can suspend), yet confirms a new booking at once."""
+    from app.messaging import get_queue
+    queue = get_queue()   # the instance the API publishes to
+    w = Worker(queue, embedded=True)
+    monkeypatch.setattr(w.settings, "worker_quiet_after_s", 0)
+    monkeypatch.setattr(w.settings, "worker_poll_wait_s", 0)
+    polls, receive = [], queue.receive
+    monkeypatch.setattr(queue, "receive", lambda *a: polls.append(1) or receive(*a))
+    t = threading.Thread(target=w.run, daemon=True)
+    t.start()
+    time.sleep(0.5)
+    assert len(polls) <= 2   # one empty poll (two if an earlier test left the wake flag set), then silence
+
+    b = client.post("/api/v1/bookings", json=booking_body, headers={"Idempotency-Key": "quiet-worker-1"}).json()
+    deadline = time.monotonic() + 5
+    while client.get(f"/api/v1/bookings/{b['id']}").json()["status"] != "CONFIRMED":
+        assert time.monotonic() < deadline, "worker never woke up"
+        time.sleep(0.05)
+    w.stop()
+    t.join(5)
+    assert not t.is_alive()
+
+
+def test_healthz_accepts_head(client):
+    assert client.head("/healthz").status_code == 200

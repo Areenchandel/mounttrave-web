@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     worker_embedded: bool = False      # run the worker inside the API process (one free container)
     worker_poll_wait_s: int = 10       # long-poll wait (SQS) or idle sleep ceiling (postgres)
     worker_concurrency: int = 4
+    # Embedded worker on the postgres queue only: after this long without a job, stop polling so a
+    # serverless database (Neon) can suspend. A new booking wakes the worker at once.
+    worker_quiet_after_s: int = 120
+    worker_quiet_poll_s: int = 3600    # safety poll while quiet
     confirm_delay_s: float = 2.0       # simulated itinerary PDF + email time, so PENDING is visible in the UI
     worker_failure_rate: float = 0.0   # chaos knob: fraction of messages that fail on purpose
     reconcile_after_s: int = 60        # re-publish bookings stuck in PENDING longer than this

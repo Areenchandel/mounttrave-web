@@ -19,6 +19,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.logging_setup import setup_logging
 from app.messaging import BOOKING_CREATED, Message, MessageQueue, get_queue
+from app.messaging.postgres_queue import PostgresQueue
 from app.models import Booking
 from app.services.bookings import confirm_booking
 
@@ -26,11 +27,13 @@ log = logging.getLogger("mounttrave.worker")
 
 
 class Worker:
-    def __init__(self, queue: MessageQueue | None = None) -> None:
+    def __init__(self, queue: MessageQueue | None = None, embedded: bool = False) -> None:
         self.settings = get_settings()
         self.queue = queue or get_queue()
         self._stop = threading.Event()
         self._last_reconcile = 0.0
+        # Only safe when the API publishes from this same process: a separate worker can't hear it.
+        self._can_go_quiet = embedded and isinstance(self.queue, PostgresQueue)
 
     # ---- message handling -------------------------------------------------
     def handle(self, msg: Message) -> None:
@@ -87,6 +90,7 @@ class Worker:
     def run(self) -> None:
         log.info("worker started", extra={"queue": self.queue.name})
         idle = 0
+        last_job = time.monotonic()
         while not self._stop.is_set():
             try:
                 if time.monotonic() - self._last_reconcile > self.settings.reconcile_after_s:
@@ -94,6 +98,11 @@ class Worker:
                     self.reconcile()
                 n = self.run_once()
                 idle = 0 if n else idle + 1
+                if n:
+                    last_job = time.monotonic()
+                elif self._can_go_quiet and time.monotonic() - last_job > self.settings.worker_quiet_after_s:
+                    if self.queue.wait_for_publish(self.settings.worker_quiet_poll_s):
+                        last_job = time.monotonic()
             except Exception:  # noqa: BLE001 - keep the loop alive through DB/queue blips
                 log.exception("worker loop error")
                 idle += 1
@@ -102,6 +111,8 @@ class Worker:
 
     def stop(self, *_: object) -> None:
         self._stop.set()
+        if self._can_go_quiet:
+            self.queue.wake()
 
 
 def main() -> None:
