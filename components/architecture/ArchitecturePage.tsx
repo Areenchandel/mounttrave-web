@@ -6,7 +6,7 @@ import { Wordmark } from "@/components/layout/Navbar";
 import { SectionHead } from "@/components/ui/primitives";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import {
-  CACHE_NOTES, CAPACITY, COSTS, FAILURES, LIMITS, PIPELINE, PLACES, RELEASES, REPO, source, TERRAFORM, WHERE,
+  ACCOUNTS, CACHE_NOTES, CAPACITY, COSTS, FAILURES, INDEXES, LIMITS, LIVE_CHECK, PIPELINE, PLACES, RELEASES, REPO, source, TERRAFORM, WHERE,
 } from "@/lib/architecture";
 import { BookingFlow } from "./BookingFlow";
 
@@ -14,7 +14,8 @@ const CONTENTS = [
   ["#booking", "What happens to a booking"],
   ["#release", "How code goes live"],
   ["#canary", "How a bad release is caught"],
-  ["#cache", "What the cache changes"],
+  ["#accounts", "Accounts and limits"],
+  ["#cache", "What makes it faster"],
   ["#terraform", "The cloud queue as code"],
   ["#where", "What runs where"],
   ["#cost", "Why it costs $0"],
@@ -81,6 +82,7 @@ export function ArchitecturePage() {
         <Section id="booking">
           <SectionHead eyebrow="Live site" title="What happens to a booking" />
           <BookingFlow />
+          <p className="mt-8 max-w-2xl text-sm leading-relaxed text-muted">{LIVE_CHECK}</p>
           <h3 className="mb-8 mt-20 font-serif text-3xl">When something goes wrong</h3>
           <dl className="grid gap-x-16 gap-y-10 md:grid-cols-2">
             {FAILURES.map((f) => <div key={f.when}><dt className="font-medium">{f.when}</dt><dd className="mt-2 text-sm leading-relaxed text-muted">{f.then}</dd></div>)}
@@ -160,8 +162,14 @@ export function ArchitecturePage() {
           <div className="mt-10"><Out href={source("infra/README.md")}>Run the lab yourself</Out></div>
         </Section>
 
+        <Section id="accounts">
+          <SectionHead eyebrow="In the live API" title="Accounts and limits" />
+          <Points items={ACCOUNTS} />
+          <div className="mt-10"><Out href={source("backend/README.md")}>Read how sign-in and limits work</Out></div>
+        </Section>
+
         <Section id="cache">
-          <SectionHead eyebrow="Load test, not run on the live site" title="What the cache changes" />
+          <SectionHead eyebrow="Tests, not run on the live site" title="What makes it faster" />
           <p className="max-w-2xl leading-relaxed text-muted">
             The free server has a tenth of a processor, and visitors keep asking for the same trek lists. The API now keeps its finished
             answers in Redis and clears them after every booking. This is how many requests a second it handled, with 95% of them finishing within half a second.
@@ -189,6 +197,9 @@ export function ArchitecturePage() {
           </p>
           <Points items={CACHE_NOTES} />
           <div className="mt-10"><Out href={source("loadtest/README.md")}>See every result and how to repeat it</Out></div>
+          <h3 className="mt-20 font-serif text-3xl">Database indexes</h3>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">{INDEXES}</p>
+          <div className="mt-6"><Out href={source("docs/indexing.md")}>See the index tests</Out></div>
         </Section>
 
         <Section id="terraform">
