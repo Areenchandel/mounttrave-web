@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import text
 
+from app.cache import get_cache
 from app.config import get_settings
 from app.db import engine
 from app.messaging import get_queue
@@ -59,6 +60,13 @@ def _worker(worker, thread) -> dict:
     return {"status": "degraded" if worker.state == "failing" else "ok", "state": worker.state}
 
 
+def _cache() -> dict:
+    # From what recent requests saw. No ping: Upstash counts every command.
+    if (c := get_cache()) is None:
+        return {"state": "off", "hits": 0, "misses": 0}
+    return {"state": "ok" if c.working else "down", "hits": c.hits, "misses": c.misses}
+
+
 def collect(worker=None, thread=None) -> dict:
     s = get_settings()
     database, confirmation = _database()
@@ -74,4 +82,5 @@ def collect(worker=None, thread=None) -> dict:
         "components": components,
         "requests": requests.snapshot(),
         "confirmation": confirmation,
+        "cache": _cache(),
     }

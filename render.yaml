@@ -24,6 +24,6 @@ services:
       - key: ALLOWED_ORIGIN_REGEX
         value: https://mounttrave[a-z0-9-]*\.vercel\.app
       - key: REDIS_URL
-        sync: false               # Upstash, from Step 4
+        sync: false               # Upstash rediss:// address; leave it out to run without the cache
       - key: ENVIRONMENT
         value: production

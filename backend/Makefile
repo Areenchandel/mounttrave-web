@@ -13,7 +13,7 @@ down:
 logs:
 	docker compose logs -f api worker
 
-test:          ## needs the db container: `docker compose up -d db`
+test:          ## needs the db container: `docker compose up -d db redis`
 	docker compose exec -T db psql -U mounttrave -c 'select 1' >/dev/null
 	DATABASE_URL=postgresql+psycopg://mounttrave:mounttrave@localhost:5432/mounttrave_test pytest -q
 

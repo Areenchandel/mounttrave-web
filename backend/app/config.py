@@ -25,8 +25,10 @@ class Settings(BaseSettings):
     cors_origin_regex: str | None = Field(r"https://mounttrave[a-z0-9-]*\.vercel\.app",
                                           validation_alias=AliasChoices("ALLOWED_ORIGIN_REGEX", "CORS_ORIGIN_REGEX"))
 
-    # Cache / rate limiting (Step 4). Local: redis://localhost:6379/0. Upstash: rediss://default:<token>@<host>:6379
+    # Catalogue cache, optional (app/cache.py). Local: redis://localhost:6379/0.
+    # Upstash: rediss://default:<token>@<host>:6379
     redis_url: str | None = None
+    cache_ttl_s: int = Field(300, ge=1)  # bookings clear the cache at once; this only covers a missed clear
 
     # Queue behind app.messaging.MessageQueue, chosen by QUEUE_URL:
     #   http(s)://...  AWS SQS or LocalStack queue URL (local DevOps lab)

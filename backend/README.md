@@ -33,7 +33,8 @@ Browser ──GET /bookings/{id} every 1.5 s──▶ PENDING … CONFIRMED
 |---|---|---|
 | `DATABASE_URL` | compose Postgres | Neon/Supabase `postgres://…?sslmode=require` (normalised automatically) |
 | `QUEUE_URL` | LocalStack SQS URL → SQS backend | `postgres` → jobs table in the same DB |
-| `REDIS_URL` | — (Step 4) | Upstash `rediss://…` |
+| `REDIS_URL` | compose Redis | Upstash `rediss://…`; empty = no cache |
+| `CACHE_TTL_S` | 300 | 300 |
 | `ALLOWED_ORIGINS` | `http://localhost:3000` | extra exact origins, comma-separated |
 | `ALLOWED_ORIGIN_REGEX` | default | default `https://mounttrave[a-z0-9-]*\.vercel\.app` (prod + previews) |
 | `WORKER_EMBEDDED` | `false` (separate worker) | `true` (one free container) |
@@ -48,6 +49,23 @@ The API and worker only use `app/messaging/base.py:MessageQueue`.
 - SQS (`QUEUE_URL=http…`, default in docker compose): LocalStack locally; real SQS needs only the URL and no `AWS_ENDPOINT_URL`.
 - Postgres (`QUEUE_URL=postgres`): a `jobs` table read with `FOR UPDATE SKIP LOCKED`. No extra service, so it's the $0 production choice.
 - Upstash Redis/QStash later is one new class.
+
+## Redis cache
+Catalogue answers (lists, filters, trek details, add-ons) are kept in Redis as finished JSON, so a repeat request needs no
+database query. The code is `app/cache.py`, and the before/after numbers are in [`../loadtest/`](../loadtest/README.md).
+
+| Question | Answer |
+|---|---|
+| Can it oversell? | No. Bookings lock the row in Postgres and never read the cache. The booking screen's seat counts skip it too |
+| When is it cleared? | Right after a booking, a cancellation or a re-seed commits. A 5-minute expiry covers a clear that got lost |
+| Old answer stored just after a clear? | Each clear raises a generation number, and an answer is stored only if the number is still the one seen before its database read |
+| Redis is down or over its limit? | Requests use Postgres. After one failure Redis is left alone for 15 seconds, so visitors don't wait on its timeout |
+| Which answers were cached? | Header `X-Cache: HIT`, `MISS` or `OFF`, and hit counts under `cache` in `/api/v1/status` |
+| Why not a Python dictionary? | Faster, but each API copy would have its own, and a booking could only clear one of them |
+
+Browsers may also keep a list for 30 seconds (`Cache-Control`, unchanged).
+Upstash's free plan (checked 23 Dec 2026) is 500,000 commands a month, 250 MB and no card. A hit costs one command. A free
+database with no requests for about 30 days is deleted after warning emails; the site then simply runs without the cache.
 
 ## Running it at $0 in production
 `../render.yaml` is a ready Render blueprint: one free Docker web service running the API with the worker in-process, on Neon.
@@ -67,6 +85,7 @@ Uptime history is measured from outside by UptimeRobot; see "Status page" in the
 app/
   main.py               FastAPI app, CORS, request-id + JSON access log, embedded worker switch
   config.py             env settings (pydantic-settings)
+  cache.py              Redis cache for the catalogue (optional)
   db.py  models.py      engine/session, SQLAlchemy models
   schemas.py            request/response models (match ../lib/types.ts)
   api/routes/           catalog.py  bookings.py  health.py
@@ -81,7 +100,7 @@ tests/                  pytest against real Postgres (concurrency, idempotency, 
 
 ## Tests
 ```bash
-docker compose up -d db
+docker compose up -d db redis
 pip install -r requirements-dev.txt
 DATABASE_URL=postgresql+psycopg://mounttrave:mounttrave@localhost:5432/mounttrave_test pytest -q
 ```
