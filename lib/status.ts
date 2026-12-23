@@ -20,9 +20,10 @@ export interface LiveStatus {
   confirmation: { count: number; p50_s: number | null; p95_s: number | null } | null;
 }
 
-/** The free API sleeps when idle, so one slow or failed answer isn't an outage: keep trying for about a minute. */
+/** The free API sleeps when idle, so one slow or failed answer isn't an outage: keep trying.
+ *  Wakes of over three minutes have been seen on Render's free plan. */
 export async function getLiveStatus(onWaking: () => void, stopped: () => boolean): Promise<LiveStatus> {
-  const deadline = Date.now() + 75_000;
+  const deadline = Date.now() + 240_000;
   const slow = setTimeout(onWaking, 4000);
   try {
     for (;;) {

@@ -79,8 +79,8 @@ export function StatusPage() {
   const [title, sub] = USE_MOCK
     ? ["No backend connected.", "This copy of the site uses sample data, so there is nothing to measure."]
     : phase === "checking" ? ["Checking now.", "Asking the API for its current health."]
-    : phase === "waking" ? ["Waking the API.", "The free server sleeps when nobody is using it. This can take up to a minute."]
-    : phase === "unreachable" || !live ? ["The API isn't answering.", "We tried for over a minute. Bookings can't be made right now, but the site still shows its saved catalogue."]
+    : phase === "waking" ? ["Waking the API.", "The free server sleeps when nobody is using it. It usually takes about a minute, sometimes a few."]
+    : phase === "unreachable" || !live ? ["The API isn't answering.", "We kept trying for four minutes. Bookings can't be made right now, but the site still shows its saved catalogue."]
     : [HEADLINE[live.status], `Checked ${dateTime(live.checked_at)}.`];
 
   const history = uptime && uptime !== "error" && uptime.configured ? uptime.monitors : [];
