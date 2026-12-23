@@ -51,9 +51,12 @@ class Settings(BaseSettings):
     worker_failure_rate: float = 0.0   # chaos knob: fraction of messages that fail on purpose
     reconcile_after_s: int = 60        # re-publish bookings stuck in PENDING longer than this
 
+    git_commit: str | None = Field(None, validation_alias=AliasChoices("GIT_COMMIT", "RENDER_GIT_COMMIT"))  # shown on /status
+
     tax_rate_bp: int = 500  # 5.00 %, matches TAX_RATE in the frontend
 
-    @field_validator("queue_backend", "queue_url", "redis_url", "aws_endpoint_url", "cors_origin_regex", mode="before")
+    @field_validator("queue_backend", "queue_url", "redis_url", "aws_endpoint_url", "cors_origin_regex", "git_commit",
+                     mode="before")
     @classmethod
     def _blank_is_none(cls, v):
         return None if isinstance(v, str) and not v.strip() else v

@@ -45,7 +45,7 @@ The editorial site calls these names; map them to the routes above or add aliase
 ## Backend notes (backend/, v1 implementation)
 - `Idempotency-Key` is required on `POST /bookings` (8-255 chars). Same key + same body returns the original booking with `200` and `Idempotent-Replayed: true`; same key + different body returns `422`.
 - `POST /bookings/{id}/cancel` takes `{email}` (the lead guest's email) until accounts are added. Releases seats; `409` if already cancelled.
-- Health: `GET /healthz` (liveness), `GET /readyz` (database + queue). OpenAPI docs at `/api/v1/docs`.
+- Health: `GET /healthz` (liveness), `GET /readyz` (database + queue), `GET /status` (component health and request stats for the /status page; always 200, cached 30 s, wakes the database, so never point a monitor at it). OpenAPI docs at `/api/v1/docs`.
 
 ## Catalogue expansion (treks, filters, add-ons)
 Every path is also served without the version, e.g. `GET /api/treks` and `POST /api/bookings`.

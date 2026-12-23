@@ -5,7 +5,9 @@ import type { NextConfig } from "next";
 const staticExport = process.env.STATIC_EXPORT === "true";
 
 const nextConfig: NextConfig = {
-  ...(staticExport ? { output: "export" as const } : {}),
+  // A static export has no server, so .ts route handlers (app/api/*/route.ts) are left out of it;
+  // pages and layouts are .tsx. /status then says that uptime history isn't available.
+  ...(staticExport ? { output: "export" as const, pageExtensions: ["tsx"] } : {}),
   trailingSlash: true,
   reactStrictMode: true,
   images: {

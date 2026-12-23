@@ -170,3 +170,58 @@ class BookingOut(BaseModel):
     status: BookingStatus
     created_at: datetime
     confirmed_at: datetime | None = None
+
+
+HealthState = Literal["ok", "degraded", "down", "unknown"]
+
+
+class ApiHealth(BaseModel):
+    status: HealthState
+
+
+class DatabaseHealth(ApiHealth):
+    latency_ms: float | None
+
+
+class QueueHealth(ApiHealth):
+    backend: Literal["sqs", "postgres"]
+    waiting: int | None
+    dead: int | None
+    oldest_waiting_s: float | None
+
+
+class WorkerHealth(ApiHealth):
+    state: Literal["starting", "polling", "idle", "failing", "stopped", "separate"]
+
+
+class ComponentHealth(BaseModel):
+    api: ApiHealth
+    database: DatabaseHealth
+    queue: QueueHealth
+    worker: WorkerHealth
+
+
+class RequestStatsOut(BaseModel):
+    """The most recent requests since the process started, health probes excluded."""
+    count: int
+    errors: int
+    p50_ms: float | None
+    p95_ms: float | None
+
+
+class ConfirmationOut(BaseModel):
+    """Booking created -> confirmed by the worker, last 30 days."""
+    count: int
+    p50_s: float | None
+    p95_s: float | None
+
+
+class StatusOut(BaseModel):
+    status: Literal["ok", "degraded", "down"]
+    checked_at: datetime
+    started_at: datetime
+    environment: str
+    commit: str | None
+    components: ComponentHealth
+    requests: RequestStatsOut
+    confirmation: ConfirmationOut | None

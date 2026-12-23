@@ -12,6 +12,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from sqlalchemy import select
 
@@ -32,6 +33,7 @@ class Worker:
         self.queue = queue or get_queue()
         self._stop = threading.Event()
         self._last_reconcile = 0.0
+        self.state: Literal["starting", "polling", "idle", "failing", "stopped"] = "starting"  # read by /status
         # Only safe when the API publishes from this same process: a separate worker can't hear it.
         self._can_go_quiet = embedded and isinstance(self.queue, PostgresQueue)
 
@@ -97,16 +99,20 @@ class Worker:
                     self._last_reconcile = time.monotonic()
                     self.reconcile()
                 n = self.run_once()
+                self.state = "polling"
                 idle = 0 if n else idle + 1
                 if n:
                     last_job = time.monotonic()
                 elif self._can_go_quiet and time.monotonic() - last_job > self.settings.worker_quiet_after_s:
+                    self.state = "idle"   # healthy: asleep until the next booking
                     if self.queue.wait_for_publish(self.settings.worker_quiet_poll_s):
                         last_job = time.monotonic()
             except Exception:  # noqa: BLE001 - keep the loop alive through DB/queue blips
+                self.state = "failing"
                 log.exception("worker loop error")
                 idle += 1
                 self._stop.wait(min(2 ** idle, 30))
+        self.state = "stopped"
         log.info("worker stopped")
 
     def stop(self, *_: object) -> None:

@@ -6,7 +6,7 @@ from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.messaging.base import Message
+from app.messaging.base import Message, QueueStats
 from app.models import Job
 
 _CLAIM = text("""
@@ -20,6 +20,14 @@ _CLAIM = text("""
         LIMIT :n
     )
     RETURNING id, topic, payload, attempts
+""")
+
+
+_STATS = text("""
+    SELECT count(*) FILTER (WHERE status = 'queued') AS waiting,
+           count(*) FILTER (WHERE status = 'dead') AS dead,
+           extract(epoch FROM now() - min(run_after) FILTER (WHERE status = 'queued' AND run_after <= now())) AS oldest
+    FROM jobs
 """)
 
 
@@ -77,3 +85,9 @@ class PostgresQueue:
         with SessionLocal() as s:
             s.execute(text("SELECT 1 FROM jobs LIMIT 1"))
         return True
+
+    def stats(self) -> QueueStats:
+        with SessionLocal() as s:
+            r = s.execute(_STATS).one()
+        return QueueStats(waiting=r.waiting, dead=r.dead,
+                          oldest_waiting_s=None if r.oldest is None else float(r.oldest))
