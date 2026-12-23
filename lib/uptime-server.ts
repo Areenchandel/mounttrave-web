@@ -29,15 +29,20 @@ const numbers = (s?: string) => (s ? s.split("-").map(Number) : []);
 const STATUS: Record<number, MonitorReport["status"]> = { 0: "paused", 1: "pending", 2: "up", 8: "down", 9: "down" };
 
 export function toReport(m: RawMonitor, now: number, starts: number[]): MonitorReport {
+  // Seen in real responses: log times are UTC, but create_datetime is shifted by the account's timezone (IST).
+  const created = Math.min(m.create_datetime - IST, ...(m.logs ?? []).map((l) => l.datetime));
   const ratios = numbers(m.custom_uptime_ranges);
   const days: DayUptime[] = starts.map((s, i) => {
-    const monitored = s + DAY > m.create_datetime && Number.isFinite(ratios[i]);
-    return { date: new Date((s + IST) * 1000).toISOString().slice(0, 10), uptime: monitored ? ratios[i] : null };
+    const end = Math.min(s + DAY, now), monitored = end - Math.max(s, created);
+    // UptimeRobot counts time before the monitor existed as up, so rescale the first day to the time monitored.
+    const down = ((100 - ratios[i]) / 100) * (end - s);
+    const known = monitored > 0 && Number.isFinite(down) && m.status !== 1;
+    return { date: new Date((s + IST) * 1000).toISOString().slice(0, 10), uptime: known ? Math.max(0, 100 * (1 - down / monitored)) : null };
   });
 
   // Uptime is worked out over the time really monitored, so a new monitor can't claim 30 good days.
   const down = numbers(m.custom_down_durations)[0];
-  const observed = Math.min(HISTORY_DAYS * DAY, Math.max(0, now - m.create_datetime));
+  const observed = Math.min(HISTORY_DAYS * DAY, Math.max(0, now - created));
   const known = Number.isFinite(down) && observed > 0 && m.status !== 1;
 
   const incidents: Incident[] = (m.logs ?? []).filter((l) => l.type === 1).map((l, i) => ({
@@ -50,7 +55,7 @@ export function toReport(m: RawMonitor, now: number, starts: number[]): MonitorR
     name: m.friendly_name,
     status: STATUS[m.status] ?? "pending",
     interval_s: m.interval,
-    monitored_since: iso(m.create_datetime),
+    monitored_since: iso(created),
     observed_s: observed,
     down_s: known ? down : null,
     uptime: known ? Math.max(0, 100 * (1 - down / observed)) : null,
@@ -71,7 +76,7 @@ export async function fetchUptime(apiKey: string): Promise<UptimeReport> {
       api_key: apiKey, format: "json",
       custom_uptime_ranges: starts.map((s) => `${s}_${Math.min(s + DAY, now)}`).join("-"),
       custom_uptime_ratios: String(HISTORY_DAYS), custom_down_durations: "1",
-      logs: "1", logs_limit: "50", response_times: "1", response_times_average: "30",
+      logs: "1", logs_limit: "50", response_times: "1",
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
