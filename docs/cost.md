@@ -9,6 +9,7 @@
 | Render free | API and worker | 750 hours a month | One service needs at most 744, so the worker shares the API's container |
 | Neon free | PostgreSQL | 100 compute hours a month, about 400 hours at the smallest size | The worker stops asking for jobs after two quiet minutes, so the database can sleep |
 | GitHub | Pipeline, images | Free for public repositories | Code and images are public |
+| Upstash free | Redis cache | 500,000 commands a month | A cached answer costs one command. Over the limit, the API uses PostgreSQL instead |
 | UptimeRobot free | Outside checks | One check every 5 minutes | Also keeps the API awake |
 
 The rule that matters most: **nothing may poll the database.** The uptime check uses `/healthz`, which never touches it, and response times are kept in memory.
