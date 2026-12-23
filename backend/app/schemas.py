@@ -216,6 +216,13 @@ class ConfirmationOut(BaseModel):
     p95_s: float | None
 
 
+class CacheOut(BaseModel):
+    """Redis is optional, so its state never changes the overall status. Counts are since the process started."""
+    state: Literal["off", "ok", "down"]
+    hits: int
+    misses: int
+
+
 class StatusOut(BaseModel):
     status: Literal["ok", "degraded", "down"]
     checked_at: datetime
@@ -225,3 +232,4 @@ class StatusOut(BaseModel):
     components: ComponentHealth
     requests: RequestStatsOut
     confirmation: ConfirmationOut | None
+    cache: CacheOut

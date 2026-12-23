@@ -8,6 +8,7 @@
   idempotency_keys is the final guard.
 * Events: with a transactional queue (postgres) the event is written in the same transaction;
   otherwise it is published right after commit and the worker's reconciler covers a lost publish.
+* Cache: cleared right after the commit whenever seats change. It is never read here.
 """
 import hashlib
 import json
@@ -20,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, lazyload
 
+from app.cache import clear_catalog
 from app.config import get_settings
 from app.messaging import BOOKING_CREATED, MessageQueue
 from app.models import Addon, Booking, Departure, IdempotencyKey
@@ -138,6 +140,7 @@ def create_booking(db: Session, queue: MessageQueue, body: BookingCreate, key: s
             return CreateResult(existing, replayed=True)
         raise
 
+    clear_catalog()
     if not queue.transactional:
         try:
             queue.publish(BOOKING_CREATED, {"booking_id": booking.id})
@@ -171,6 +174,7 @@ def cancel_booking(db: Session, booking_id: str, email: str) -> Booking:
     booking.status = "CANCELLED"
     booking.cancelled_at = datetime.now(timezone.utc)
     db.commit()
+    clear_catalog()
     db.refresh(booking)
     return booking
 

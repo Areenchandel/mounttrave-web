@@ -1,6 +1,8 @@
-# Local stack: Postgres + LocalStack SQS + migrate/seed job + API + worker.
+# Local stack: Postgres + Redis + LocalStack SQS + migrate/seed job + API + worker.
 #   docker compose up --build            -> API on http://localhost:8000/api/v1/docs
 #   QUEUE_BACKEND=postgres docker compose up --build   -> same app on the free-tier queue backend
+#   REDIS_URL= docker compose up -d                    -> same app without the cache
+#   docker compose run --rm k6 run browse.js  -> load test, see ../loadtest/README.md
 name: mounttrave
 
 x-app: &app
@@ -9,6 +11,7 @@ x-app: &app
   environment: &app-env
     DATABASE_URL: postgresql+psycopg://mounttrave:mounttrave@db:5432/mounttrave
     QUEUE_URL: http://localstack:4566/000000000000/booking-events
+    REDIS_URL: ${REDIS_URL-redis://redis:6379/0}   # set it to nothing to turn the cache off
     QUEUE_BACKEND: ${QUEUE_BACKEND:-}          # set to "postgres" to try the free-tier queue
     AWS_ENDPOINT_URL: http://localstack:4566
     AWS_REGION: ap-south-1
@@ -30,6 +33,17 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mounttrave -d mounttrave"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    # Cache only: nothing is saved to disk, and it may not grow past 64 MB.
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -72,7 +86,9 @@ services:
   api:
     <<: *app
     ports: ["8000:8000"]
+    cpus: ${API_CPUS:-0}   # 0 = no limit; 0.1 is the size of Render's free plan (for load tests)
     depends_on:
+      redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       sqs-init: { condition: service_completed_successfully }
 
@@ -84,6 +100,17 @@ services:
       migrate: { condition: service_completed_successfully }
       sqs-init: { condition: service_completed_successfully }
     restart: unless-stopped
+
+  k6:
+    # Load generator, started only by `docker compose run`.
+    image: grafana/k6:2.4.0
+    profiles: [loadtest]
+    environment:
+      BASE: http://api:8000
+      RATE: ${RATE:-20}
+      DURATION: ${DURATION:-30s}
+    volumes: ["../loadtest:/scripts:ro"]
+    working_dir: /scripts   # so commands need no leading "/", which Git Bash on Windows would rewrite
 
 volumes:
   pgdata:

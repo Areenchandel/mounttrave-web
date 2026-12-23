@@ -14,6 +14,7 @@ from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 
+from app.cache import clear_catalog
 from app.db import SessionLocal
 from app.models import Addon, Departure, Destination, Experience, Journey
 
@@ -62,6 +63,7 @@ def seed(reset: bool = False) -> dict[str, int]:
                                    "seats_total": d["seats_total"], "seats_left": d["seats_left"]})
         upsert(Journey, journeys)
         upsert(Departure, departures, update=False)  # never overwrite live seat counts
+    clear_catalog()
     return counts
 
 

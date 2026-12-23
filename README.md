@@ -122,6 +122,7 @@ add a row there when a part is added, and only list what is built and measured.
 ```
 /            Next.js site (Vercel)
 backend/     FastAPI API + worker (Render/Koyeb + Neon), docker-compose for local
+loadtest/    k6 load tests and the before/after numbers for the Redis cache
 infra/       local Kubernetes lab: GitOps canary releases with automatic rollback (see infra/README.md)
 render.yaml  Render blueprint for the API
 ```
