@@ -5,19 +5,30 @@ import { Footer } from "@/components/layout/Footer";
 import { Wordmark } from "@/components/layout/Navbar";
 import { SectionHead } from "@/components/ui/primitives";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
-import { COSTS, FAILURES, LIMITS, PIPELINE, PLACES, RELEASES, REPO, source, WHERE } from "@/lib/architecture";
+import {
+  CACHE_NOTES, CAPACITY, COSTS, FAILURES, LIMITS, PIPELINE, PLACES, RELEASES, REPO, source, TERRAFORM, WHERE,
+} from "@/lib/architecture";
 import { BookingFlow } from "./BookingFlow";
 
 const CONTENTS = [
   ["#booking", "What happens to a booking"],
   ["#release", "How code goes live"],
   ["#canary", "How a bad release is caught"],
+  ["#cache", "What the cache changes"],
+  ["#terraform", "The cloud queue as code"],
   ["#where", "What runs where"],
   ["#cost", "Why it costs $0"],
 ];
 const SLOWEST = Math.max(...RELEASES.map((r) => r.seconds));
+const HIGHEST = Math.max(...CAPACITY.map((c) => c.upTo));
 
 const Section = ({ id, children }: { id: string; children: ReactNode }) => <section id={id} className="scroll-mt-8 pb-24 sm:pb-32">{children}</section>;
+
+const Points = ({ items }: { items: { what: string; why: string }[] }) => (
+  <dl className="grid gap-10 md:grid-cols-3">
+    {items.map((i) => <div key={i.what}><dt className="font-medium">{i.what}</dt><dd className="mt-3 text-sm leading-relaxed text-muted">{i.why}</dd></div>)}
+  </dl>
+);
 
 function Out({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -74,7 +85,9 @@ export function ArchitecturePage() {
           <dl className="grid gap-x-16 gap-y-10 md:grid-cols-2">
             {FAILURES.map((f) => <div key={f.when}><dt className="font-medium">{f.when}</dt><dd className="mt-2 text-sm leading-relaxed text-muted">{f.then}</dd></div>)}
           </dl>
-          <div className="mt-10"><Out href={source("backend/app/services/bookings.py")}>Read the booking code</Out></div>
+          <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
+            <Out href={source("backend/app/services/bookings.py")}>Read the booking code</Out><Out href={source("docs/postmortem-api-asleep.md")}>Read about a real outage</Out>
+          </div>
         </Section>
 
         <Section id="release">
@@ -147,6 +160,43 @@ export function ArchitecturePage() {
           <div className="mt-10"><Out href={source("infra/README.md")}>Run the lab yourself</Out></div>
         </Section>
 
+        <Section id="cache">
+          <SectionHead eyebrow="Load test, not run on the live site" title="What the cache changes" />
+          <p className="max-w-2xl leading-relaxed text-muted">
+            The free server has a tenth of a processor, and visitors keep asking for the same trek lists. The API now keeps its finished
+            answers in Redis and clears them after every booking. This is how many requests a second it handled, with 95% of them finishing within half a second.
+          </p>
+          <ul className="mt-12 rounded-card bg-surface px-7 py-2 shadow-e1 sm:px-8">
+            {CAPACITY.map((c) => (
+              <li key={c.name} className="grid gap-x-16 gap-y-5 border-t border-line py-8 first:border-t-0 md:grid-cols-2 md:items-center">
+                <div><h3 className="font-serif text-2xl leading-tight">{c.name}</h3><p className="mt-2 text-sm leading-relaxed text-muted">{c.text}</p></div>
+                <div>
+                  <p className="flex items-baseline justify-between gap-4">
+                    <span className="text-sm font-medium">Requests a second</span>
+                    <span className="font-serif text-3xl leading-none">{c.label}</span>
+                  </p>
+                  <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+                    <div className="absolute inset-y-0 left-0 bg-accent opacity-40" style={{ width: `${(c.upTo / HIGHEST) * 100}%` }} />
+                    <div className="absolute inset-y-0 left-0 bg-accent" style={{ width: `${(c.from / HIGHEST) * 100}%` }} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mb-16 mt-5 max-w-2xl text-sm leading-relaxed text-muted">
+            Measured with k6 on a cloud test machine on 23 December 2026. The API was limited to the size of the free server, with PostgreSQL and Redis
+            beside it. Results at this size vary between runs, so the lighter part of the bar shows the range.
+          </p>
+          <Points items={CACHE_NOTES} />
+          <div className="mt-10"><Out href={source("loadtest/README.md")}>See every result and how to repeat it</Out></div>
+        </Section>
+
+        <Section id="terraform">
+          <SectionHead eyebrow="Terraform, on a stand-in for AWS" title="The cloud queue as code" />
+          <Points items={TERRAFORM} />
+          <div className="mt-10"><Out href={source("infra/terraform/README.md")}>Read the Terraform code</Out></div>
+        </Section>
+
         <Section id="where">
           <SectionHead eyebrow="One codebase, three setups" title="What runs where" />
           <table className="block w-full text-left text-sm md:table md:table-fixed">
@@ -184,13 +234,12 @@ export function ArchitecturePage() {
             ))}
           </ul>
           <p className="border-t border-line pt-6 text-sm leading-relaxed text-muted">
-            For comparison, Amazon&apos;s managed Kubernetes costs $0.10 an hour per cluster, about $73 a month before any server runs. That is why Kubernetes stays on the laptop.
+            The same design on AWS would cost about $246 a month at list prices, and $73 of that is Kubernetes before any server runs. That is why Kubernetes stays on the laptop.
           </p>
+          <div className="mt-6"><Out href={source("docs/cost.md")}>See the full estimate</Out></div>
 
           <h3 className="mb-8 mt-20 font-serif text-3xl">What free leaves out</h3>
-          <dl className="grid gap-10 md:grid-cols-3">
-            {LIMITS.map((l) => <div key={l.what}><dt className="font-medium">{l.what}</dt><dd className="mt-3 text-sm leading-relaxed text-muted">{l.why}</dd></div>)}
-          </dl>
+          <Points items={LIMITS} />
         </Section>
       </main>
       <Footer />
