@@ -150,3 +150,48 @@ def test_weak_and_public_secrets_are_not_accepted():
     assert Settings(jwt_secret=public, environment="local").auth_ready
     assert not Settings(jwt_secret=public, environment="production").auth_ready
     assert public not in repr(Settings(jwt_secret=public))
+
+
+SECRET = "hunter2-S3cr3t"
+
+
+@pytest.mark.parametrize("path,body", [
+    ("register", {"name": "Asha", "email": EMAIL, "password": SECRET[:9]}),              # too short
+    ("register", {"name": "Asha", "email": EMAIL, "password": SECRET * 10}),             # too long
+    ("register", {"name": "Asha", "password": SECRET}),                                  # a missing field repeats the whole body
+    ("register", {"name": "Asha", "email": EMAIL, "password": [SECRET]}),                # wrong type
+    ("register", {"name": "Asha", "email": SECRET, "password": SECRET}),                 # password typed as the email
+    ("login", {"password": SECRET}),
+    ("login", {"email": EMAIL, "password": SECRET, "extra": SECRET}),
+    ("login", [SECRET]),
+    ("refresh", {"refresh_token": SECRET}),
+    ("refresh", {"token": SECRET}),
+    ("logout", {"refresh_token": {"value": SECRET}}),
+])
+def test_validation_errors_and_logs_never_repeat_secrets(client, caplog, path, body):
+    caplog.set_level("DEBUG")
+    for prefix in ("/api", "/api/v1"):
+        r = client.post(f"{prefix}/auth/{path}", json=body)
+        assert r.status_code == 422 and SECRET[:9] not in r.text
+        assert all(set(e) == {"type", "loc", "msg"} for e in r.json()["detail"])
+    assert SECRET[:9] not in caplog.text
+
+
+def test_broken_json_is_not_repeated(client):
+    r = client.post("/api/auth/login", content='{"password": "%s"' % SECRET, headers={"Content-Type": "application/json"})
+    assert r.status_code == 422 and SECRET not in r.text
+
+
+@pytest.mark.parametrize("password", ["short", "x" * 129])
+def test_password_length_message_is_clear(client, password):
+    (error,) = register(client, password=password).json()["detail"]
+    assert error["msg"] == "Password must be 10 to 128 characters long"
+
+
+def test_database_errors_hide_the_values():
+    from sqlalchemy.exc import IntegrityError
+    with SessionLocal() as s, pytest.raises(IntegrityError) as e:
+        for _ in range(2):
+            s.add(User(name="A", email=EMAIL, password_hash=SECRET))
+        s.flush()
+    assert SECRET not in str(e.value) and "hidden" in str(e.value)

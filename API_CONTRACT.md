@@ -1,6 +1,6 @@
 # MountTrave REST API contract (v1)
 
-Base: `${API_BASE_URL}` e.g. `https://api.mounttrave.example/api/v1`. JSON everywhere. Errors: `{"detail": "message"}` (FastAPI default; 422 may return a list of `{msg}`).
+Base: `${API_BASE_URL}` e.g. `https://api.mounttrave.example/api/v1`. JSON everywhere. Errors: `{"detail": "message"}` (FastAPI default; 422 returns a list of `{type, loc, msg}`, never the submitted values).
 Auth: `Authorization: Bearer <access_token>` on protected routes.
 
 ## Catalog service

@@ -5,7 +5,10 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.routes import admin, auth, bookings, catalog, health, status
 from app.config import get_settings
@@ -59,6 +62,13 @@ app.add_middleware(
                     "X-RateLimit-Remaining"],
     max_age=600,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    """FastAPI's usual 422, without the `input` and `ctx` that repeat what was sent: that could be a password."""
+    errors = [{k: e[k] for k in ("type", "loc", "msg")} for e in exc.errors()]
+    return JSONResponse({"detail": jsonable_encoder(errors)}, status_code=422)
 
 
 @app.middleware("http")

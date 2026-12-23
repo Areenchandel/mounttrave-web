@@ -4,6 +4,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, AfterValidator, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 Difficulty = Literal["Easy", "Easy–Moderate", "Moderate", "Moderate–Challenging", "Challenging"]
 Season = Literal["Winter", "Summer", "Monsoon"]
@@ -183,11 +184,18 @@ Role = Literal["USER", "ADMIN"]
 LowerEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
+def _password_length(v: SecretStr) -> SecretStr:
+    if not 10 <= len(v) <= 128:
+        raise PydanticCustomError("password_length", "Password must be 10 to 128 characters long")
+    return v
+
+
 class RegisterIn(BaseModel):
     model_config = ConfigDict(extra="forbid")   # a "role" in the body is an error, not a way to become admin
     name: Annotated[str, Field(min_length=2, max_length=120)]
     email: LowerEmail
-    password: SecretStr = Field(min_length=10, max_length=128)
+    password: Annotated[SecretStr, AfterValidator(_password_length),
+                        Field(json_schema_extra={"minLength": 10, "maxLength": 128})]
 
     @field_validator("name", mode="before")
     @classmethod
