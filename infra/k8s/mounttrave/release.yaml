@@ -1,6 +1,6 @@
 # What is running. A release is a Git commit to this file on the "lab" branch (see: bash infra/lab.sh release).
 release:
-  name: v1
+  name: good-1223-173946
   image: ghcr.io/areenchandel/mounttrave-api:sha-e2be53f1e8235b0cd827eb0b20f28bf531896682
   # Fault injection, for testing the rollback: share of requests that fail, and added latency.
   failureRate: 0
