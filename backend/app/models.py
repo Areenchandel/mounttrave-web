@@ -1,9 +1,10 @@
 """Relational schema. Seat counts live on `departures` and are only changed under a row lock."""
+import uuid
 from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, func, text,
+    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, Uuid, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -42,9 +43,11 @@ class Experience(Base):
 
 class Journey(Base):
     __tablename__ = "journeys"
+    # Filters on region (through its destinations) and difficulty. See docs/indexing.md for why season isn't here.
+    __table_args__ = (Index("ix_journeys_destination_difficulty", "destination_slug", "difficulty"),)
 
     slug: Mapped[str] = mapped_column(String(64), primary_key=True)
-    destination_slug: Mapped[str] = mapped_column(ForeignKey("destinations.slug"), index=True)
+    destination_slug: Mapped[str] = mapped_column(ForeignKey("destinations.slug"))
     name: Mapped[str] = mapped_column(String(160))
     kind: Mapped[str] = mapped_column(String(40))
     difficulty: Mapped[str] = mapped_column(String(20))
@@ -68,6 +71,9 @@ class Journey(Base):
     effort: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
     excludes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default=text("'[]'"))
     packing: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'"))
+
+    # Set when an admin creates or changes the trek. The seed, which runs at every start, then leaves it alone.
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     destination: Mapped[Destination] = relationship(back_populates="journeys", lazy="joined")
     departures: Mapped[list["Departure"]] = relationship(
@@ -108,15 +114,43 @@ class Addon(Base):
     position: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint("role IN ('USER','ADMIN')", name="ck_users_role"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(254), unique=True)  # always lower case
+    name: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), default="USER", server_default="USER")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RefreshToken(Base):
+    """One row per refresh token, stored as a hash. Tokens that replaced each other share a `family_id`."""
+
+    __tablename__ = "refresh_tokens"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    family_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
         CheckConstraint("guests BETWEEN 1 AND 8", name="ck_bookings_guests"),
         CheckConstraint("status IN ('PENDING','CONFIRMED','CANCELLED')", name="ck_bookings_status"),
         Index("ix_bookings_status_created", "status", "created_at"),
+        Index("ix_bookings_user_created", "user_id", "created_at"),  # "my bookings", newest first
     )
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))  # null = guest
     journey_slug: Mapped[str] = mapped_column(ForeignKey("journeys.slug"))
     departure_id: Mapped[str] = mapped_column(ForeignKey("departures.id"), index=True)
     guests: Mapped[int] = mapped_column(Integer)

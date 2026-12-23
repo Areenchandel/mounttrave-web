@@ -25,5 +25,7 @@ services:
         value: https://mounttrave[a-z0-9-]*\.vercel\.app
       - key: REDIS_URL
         sync: false               # Upstash rediss:// address; leave it out to run without the cache
+      - key: JWT_SECRET
+        generateValue: true       # signs the login tokens; for a hand-made service paste `openssl rand -hex 32`
       - key: ENVIRONMENT
         value: production

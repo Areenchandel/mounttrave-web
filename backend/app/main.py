@@ -7,10 +7,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import bookings, catalog, health, status
+from app.api.routes import admin, auth, bookings, catalog, health, status
 from app.config import get_settings
 from app.logging_setup import request_id, setup_logging
 from app.metrics import requests as request_stats
+from app.ratelimit import RateLimitMiddleware
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -21,6 +22,8 @@ NOT_MEASURED = ("/healthz", "/readyz", "/status")  # probes would flatter the la
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if not settings.auth_ready:
+        log.warning("sign-in is off: JWT_SECRET is missing, shorter than 32 characters, or the public example")
     worker = None
     if settings.worker_embedded:
         # Free-tier mode: one container runs the API and the worker loop.
@@ -45,13 +48,15 @@ app = FastAPI(
     openapi_url=f"{settings.api_prefix}/openapi.json",
 )
 
+app.add_middleware(RateLimitMiddleware)   # inside CORS, so a browser can read the 429 too
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_origin_regex=settings.cors_origin_regex or None,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "Idempotency-Key"],
-    expose_headers=["Idempotent-Replayed", "X-Request-ID", "Location"],
+    expose_headers=["Idempotent-Replayed", "X-Request-ID", "Location", "Retry-After", "X-RateLimit-Limit",
+                    "X-RateLimit-Remaining"],
     max_age=600,
 )
 
@@ -81,11 +86,10 @@ async def access_log(request: Request, call_next):
 app.include_router(health.router)
 app.include_router(health.router, prefix=settings.api_prefix, include_in_schema=False)  # reachable via NEXT_PUBLIC_API_URL
 app.include_router(status.router, prefix=settings.api_prefix)
-app.include_router(catalog.router, prefix=settings.api_prefix)
-app.include_router(bookings.router, prefix=settings.api_prefix)
-if settings.api_prefix != "/api":  # unversioned aliases: GET /api/treks, POST /api/bookings, ...
-    app.include_router(catalog.router, prefix="/api", include_in_schema=False)
-    app.include_router(bookings.router, prefix="/api", include_in_schema=False)
+for r in (catalog.router, bookings.router, auth.router, admin.router):
+    app.include_router(r, prefix=settings.api_prefix)
+    if settings.api_prefix != "/api":  # unversioned aliases: GET /api/treks, POST /api/auth/login, ...
+        app.include_router(r, prefix="/api", include_in_schema=False)
 
 
 @app.get("/", include_in_schema=False)

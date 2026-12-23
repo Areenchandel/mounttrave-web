@@ -43,10 +43,11 @@ RATE=8 docker compose run --rm k6 run browse.js
 REDIS_URL= API_CPUS=0.1 docker compose up -d
 RATE=8 docker compose run --rm k6 run browse.js
 
-# 3. Back to normal, then the booking test
-docker compose up -d
+# 3. Normal size, without the booking limit (20 a minute per visitor: k6 is one visitor), then the booking test
+RATE_LIMIT_BOOKINGS_PER_MIN=0 docker compose up -d
 docker compose run --rm k6 run last-seats.js
 docker compose run --rm migrate python -m app.seed --reset     # deletes ALL local bookings and refills the seats
+docker compose up -d     # limit on again
 ```
 
 After each `up`, wait a minute and ignore the first run: a freshly started API is slower. A red ✗ next to `http_req_duration` means p95 was over 500 ms.

@@ -15,16 +15,32 @@ TrekSummary: `slug, name, destination, destination_name, kind, difficulty, days,
 ## Auth
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/auth/signup` | `{name, email, password}` | 201 `{access_token, token_type, user{id,name,email}}`; 409 email exists; 422 invalid |
-| POST | `/auth/login` | `{email, password}` | 200 same shape; 401 wrong credentials |
-| GET | `/me` | | `{id, name, email}` |
+| POST | `/auth/register` | `{name, email, password}` (password 10-128 characters) | 201 `{access_token, refresh_token, token_type, expires_in, user{id,name,email,role}}`; 409 email exists; 422 invalid |
+| POST | `/auth/login` | `{email, password}` | 200 same shape; 401 wrong email or password |
+| POST | `/auth/refresh` | `{refresh_token}` | 200 same shape with a new pair; the old refresh token stops working. 401 = sign in again |
+| POST | `/auth/logout` | `{refresh_token}` | 204 |
+| GET | `/auth/me` | | `{id, name, email, role}` |
+
+A bad or expired access token is a `401` on every route that looks at it, also where signing in is optional. `503` = the server has no `JWT_SECRET`.
+
+## Admin (role `ADMIN`; otherwise 401 or 403)
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/admin/treks` | `slug, name, destination, difficulty, days, max_altitude_m, price, group_size, summary, photo{src,alt}, seasons[]` + the optional detail fields. 201, 409 slug exists |
+| PATCH | `/admin/treks/{slug}` | Only the fields to change |
+| POST | `/admin/treks/{slug}/departures` | `{date, seats_total}`. 201, 409 date exists |
+| PATCH | `/admin/departures/{id}` | `{seats_total}`. Sold seats stay sold and `seats_left` is worked out. 409 if fewer than sold |
+
+## Rate limits
+`POST /auth/*`: 5 a minute per visitor. `POST /bookings*`: 20 a minute. Over that: `429`, `Retry-After: <seconds>` and `{"detail": "Too many requests. ..."}`.
+Allowed requests carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
 
 ## Booking service
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/bookings` | Header `Idempotency-Key: <uuid>` (same key returns the same booking, 200). Body `{trek_slug, departure_id, contact_phone, travellers:[{name, age}]}` (1-6). 201 with Booking, `status: "PENDING"`. 409 if not enough seats (lock the departure row: `SELECT ... FOR UPDATE`). |
-| GET | `/bookings` | Current user's bookings, newest first |
-| GET | `/bookings/{id}` | 404 if not the user's |
+| GET | `/bookings` | Signed in only. The user's own bookings, newest first: `{items: [Booking], total}`. Query: `limit` (1-100, default 20), `offset` |
+| GET | `/bookings/{id}` | A booking made while signed in: 404 for everyone but its owner and admins. Guest bookings open by id |
 | POST | `/bookings/{id}/cancel` | Releases seats. 409 if already cancelled |
 
 Booking: `id, trek_slug, trek_name, destination, departure_id, departure_date, days, travellers[], contact_phone, subtotal, tax, total, currency, status (PENDING|CONFIRMED|CANCELLED), created_at, confirmed_at?`
@@ -44,7 +60,7 @@ The editorial site calls these names; map them to the routes above or add aliase
 
 ## Backend notes (backend/, v1 implementation)
 - `Idempotency-Key` is required on `POST /bookings` (8-255 chars). Same key + same body returns the original booking with `200` and `Idempotent-Replayed: true`; same key + different body returns `422`.
-- `POST /bookings/{id}/cancel` takes `{email}` (the lead guest's email) until accounts are added. Releases seats; `409` if already cancelled.
+- `POST /bookings/{id}/cancel` needs `{email}` (the lead guest's email) for a guest booking. The signed-in owner and admins need no body. Releases seats; `409` if already cancelled.
 - Health: `GET /healthz` (liveness), `GET /readyz` (database + queue), `GET /status` (component health and request stats for the /status page; always 200, cached 30 s, wakes the database, so never point a monitor at it). Its `cache` block (`state` off/ok/down, `hits`, `misses`) never changes the overall status. OpenAPI docs at `/api/v1/docs`.
 
 ## Catalogue expansion (treks, filters, add-ons)

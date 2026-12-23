@@ -38,6 +38,10 @@ Browser ──GET /bookings/{id} every 1.5 s──▶ PENDING … CONFIRMED
 | `ALLOWED_ORIGINS` | `http://localhost:3000` | extra exact origins, comma-separated |
 | `ALLOWED_ORIGIN_REGEX` | default | default `https://mounttrave[a-z0-9-]*\.vercel\.app` (prod + previews) |
 | `WORKER_EMBEDDED` | `false` (separate worker) | `true` (one free container) |
+| `JWT_SECRET` | public example, refused outside `ENVIRONMENT=local` | 32+ random characters (`openssl rand -hex 32`). Missing = `/auth` answers 503, the rest works |
+| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 15, 14 | same |
+| `RATE_LIMIT_AUTH_PER_MIN`, `RATE_LIMIT_BOOKINGS_PER_MIN` | 5, 20 | same; 0 = no limit |
+| `CLIENT_IP_HEADER` | unset | `CF-Connecting-IP` (automatic on Render); `X-Forwarded-For` behind an AWS load balancer |
 | `MIGRATE_ON_START` | unset (compose has a `migrate` job) | `true` (migrate + seed before the API starts) |
 | `WORKER_QUIET_AFTER_S` | not used | 120: the embedded worker stops polling after this long without a job, so Neon can suspend |
 | `PORT` | 8000 | injected by the host |
@@ -68,6 +72,36 @@ Browsers may also keep a list for 30 seconds (`Cache-Control`, unchanged).
 Upstash's free plan (checked 23 Dec 2026) is 500,000 commands a month, 250 MB and no card. A hit costs one command. A free
 database with no requests for about 30 days is deleted after warning emails; the site then simply runs without the cache.
 
+## Accounts and roles
+| Who | May do |
+|---|---|
+| Guest | Browse, book, and see or cancel that booking with its id and email. Unchanged, so the site needs no login |
+| `USER` | Also: bookings made while signed in belong to the account. `GET /bookings` lists them, and nobody else can open them |
+| `ADMIN` | Also: create and change treks, add departures, set seat counts, see and cancel any booking |
+
+- **Passwords:** Argon2id (OWASP's 19 MiB setting). In a container with Render's 0.1 CPU a login took about 0.4 s. Hashing has two threads of its own:
+  before that, 20 logins at once pushed the test container to 424 of its 512 MB; now 40 at once stay at 122 MB.
+- **Access token:** a JWT for 15 minutes. The role is not in it but read from the database, so removing an admin works at once.
+- **Refresh token:** works once, and only its hash is stored. If a used one comes back, it was copied, and that session ends. A session lasts 14 days at most.
+- **No default admin.** Register, then run `docker compose exec api python -m app.make_admin you@example.com`. Render's free plan has no shell, so use
+  Neon's SQL Editor there: `UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';`
+- Emails are not verified, so guest bookings with the same email are *not* added to an account: anyone could claim them.
+- The seed runs at every start. It skips treks that an admin has changed.
+
+## Rate limits
+Per visitor and minute: 5 `POST`s to `/auth/*`, 20 `POST`s to `/bookings`. Then `429` with `Retry-After`. The code is `app/ratelimit.py`.
+
+| Question | Answer |
+|---|---|
+| Why a sliding window? | With a counter that resets every minute, 5 tries at 10:00:59 and 5 more at 10:01:00 both pass. Here any 60 seconds hold 5 at most |
+| Two API copies, or two requests at once? | They share one count in Redis, changed by a script that runs as one step |
+| Redis is down? | Each API copy counts in its own memory, so sign-in is never open |
+| Can a visitor fake another address? | The address comes from the header that the nearest proxy writes, not from what the visitor sends |
+| Why are `GET`s free? | The site asks for a booking's status every 1.5 seconds, 40 times a minute. That must not end in a 429 |
+| Weak spot | People behind one shared address (a college network) share the 5 tries |
+
+An accepted request costs about 6 Redis commands of Upstash's 500,000 a month. A refused visitor costs none until the wait is over.
+
 ## Running it at $0 in production
 `../render.yaml` is a ready Render blueprint: one free Docker web service running the API with the worker in-process, on Neon.
 Render's pre-deploy command is paid-only, so `MIGRATE_ON_START=true` runs `alembic upgrade head && python -m app.seed` when the container starts. The seed rolls past departure dates forward a year, so the demo never runs out of trips.
@@ -87,16 +121,19 @@ app/
   main.py               FastAPI app, CORS, request-id + JSON access log, embedded worker switch
   config.py             env settings (pydantic-settings)
   cache.py              Redis cache for the catalogue (optional)
+  security.py           password hashing, access and refresh tokens
+  ratelimit.py          sliding-window limits (Redis, or memory without it)
+  make_admin.py         gives an account the ADMIN role
   db.py  models.py      engine/session, SQLAlchemy models
   schemas.py            request/response models (match ../lib/types.ts)
-  api/routes/           catalog.py  bookings.py  health.py
+  api/routes/           catalog.py  bookings.py  auth.py  admin.py  health.py  (../deps.py: who is asking)
   services/             catalog.py  bookings.py (locking, idempotency, pricing, confirm)
   messaging/            base.py (interface)  sqs_queue.py  postgres_queue.py
   worker.py             consumer loop, retries, DLQ, reconciler, graceful SIGTERM
   seed.py seed_data.json  demo catalogue (copied to ../lib/catalog.json for the cold-start fallback)
 migrations/             Alembic
-scripts/localstack-init.sh  SQS queue + DLQ
-tests/                  pytest against real Postgres (concurrency, idempotency, worker, DLQ)
+scripts/                localstack-init.sh (SQS queue + DLQ), index_benchmark.py (see ../docs/indexing.md)
+tests/                  pytest against real Postgres (concurrency, idempotency, worker, DLQ, sign-in, roles) and Redis (cache, rate limits)
 ```
 
 ## Tests

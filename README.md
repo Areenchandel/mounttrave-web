@@ -130,5 +130,5 @@ render.yaml  Render blueprint for the API
 
 ## Adding or changing a trek
 1. Edit `backend/app/seed_data.json`, then `cp backend/app/seed_data.json lib/catalog.json`.
-2. `cd backend && alembic upgrade head && python -m app.seed`. Re-seeding updates text and prices and never touches
+2. `cd backend && alembic upgrade head && python -m app.seed`. Re-seeding updates text and prices (except of treks an admin has changed) and never touches
    seat counts or bookings on departures that already exist.

@@ -1,9 +1,12 @@
 """Runtime configuration. Every setting can be overridden with an environment variable of the same name."""
+import os
 from functools import lru_cache
 from typing import Literal
 
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LOCAL_SECRET_PREFIX = "local-development-only"
 
 
 class Settings(BaseSettings):
@@ -29,6 +32,19 @@ class Settings(BaseSettings):
     # Upstash: rediss://default:<token>@<host>:6379
     redis_url: str | None = None
     cache_ttl_s: int = Field(300, ge=1)  # bookings clear the cache at once; this only covers a missed clear
+
+    # Sign-in (app/security.py). Without a JWT_SECRET of 32+ characters the /auth endpoints answer 503 and
+    # everything else, guest booking included, works as before. AWS: inject it from Secrets Manager.
+    jwt_secret: str | None = Field(None, repr=False)
+    access_token_minutes: int = Field(15, ge=1)
+    refresh_token_days: int = Field(14, ge=1)
+
+    # Rate limits per client address and minute (app/ratelimit.py). 0 turns a limit off.
+    rate_limit_auth_per_min: int = Field(5, ge=0)
+    rate_limit_bookings_per_min: int = Field(20, ge=0)
+    # Header in which the nearest proxy writes the visitor's address; its last entry is used, because earlier
+    # ones can be sent by the visitor. Render: CF-Connecting-IP. AWS ALB: X-Forwarded-For.
+    client_ip_header: str | None = Field("CF-Connecting-IP" if os.environ.get("RENDER") else None)
 
     # Queue behind app.messaging.MessageQueue, chosen by QUEUE_URL:
     #   http(s)://...  AWS SQS or LocalStack queue URL (local DevOps lab)
@@ -58,7 +74,7 @@ class Settings(BaseSettings):
     tax_rate_bp: int = 500  # 5.00 %, matches TAX_RATE in the frontend
 
     @field_validator("queue_backend", "queue_url", "redis_url", "aws_endpoint_url", "cors_origin_regex", "git_commit",
-                     mode="before")
+                     "jwt_secret", "client_ip_header", mode="before")
     @classmethod
     def _blank_is_none(cls, v):
         return None if isinstance(v, str) and not v.strip() else v
@@ -76,6 +92,12 @@ class Settings(BaseSettings):
         if self.queue_backend:
             return self.queue_backend
         return "sqs" if (self.queue_url or "").startswith(("http://", "https://")) else "postgres"
+
+    @property
+    def auth_ready(self) -> bool:
+        secret = self.jwt_secret or ""
+        # docker-compose.yml has a public example secret, which must never sign tokens on a real server.
+        return len(secret) >= 32 and (self.environment == "local" or not secret.startswith(LOCAL_SECRET_PREFIX))
 
     @property
     def cors_origin_list(self) -> list[str]:

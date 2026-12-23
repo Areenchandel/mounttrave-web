@@ -1,8 +1,9 @@
 """Pydantic request/response models. Field names match mounttrave-web/lib/types.ts exactly."""
+import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, AfterValidator, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
 
 Difficulty = Literal["Easy", "Easy–Moderate", "Moderate", "Moderate–Challenging", "Challenging"]
 Season = Literal["Winter", "Summer", "Monsoon"]
@@ -149,7 +150,7 @@ class BookingCreate(BaseModel):
 
 
 class BookingCancel(BaseModel):
-    email: EmailStr
+    email: EmailStr | None = None   # guests prove the booking is theirs with it; signed-in owners don't need it
 
 
 class BookingOut(BaseModel):
@@ -170,6 +171,135 @@ class BookingOut(BaseModel):
     status: BookingStatus
     created_at: datetime
     confirmed_at: datetime | None = None
+
+
+class BookingPage(BaseModel):
+    items: list[BookingOut]
+    total: int
+
+
+# ---- accounts -------------------------------------------------------------
+Role = Literal["USER", "ADMIN"]
+LowerEmail = Annotated[EmailStr, AfterValidator(str.lower)]
+
+
+class RegisterIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")   # a "role" in the body is an error, not a way to become admin
+    name: Annotated[str, Field(min_length=2, max_length=120)]
+    email: LowerEmail
+    password: SecretStr = Field(min_length=10, max_length=128)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _trim(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class LoginIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: LowerEmail
+    password: SecretStr = Field(min_length=1, max_length=128)
+
+
+class RefreshIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    refresh_token: SecretStr = Field(min_length=20, max_length=200)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    name: str
+    email: str
+    role: Role
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int   # seconds until the access token ends
+    user: UserOut
+
+
+# ---- admin ----------------------------------------------------------------
+def _photo_host(p: Photo) -> Photo:
+    if not p.src.startswith("https://images.unsplash.com/"):
+        raise ValueError("photo.src must start with https://images.unsplash.com/, the only photo host the site uses")
+    return p
+
+
+Slug = Annotated[str, Field(min_length=2, max_length=64, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
+Line = Annotated[str, Field(min_length=1, max_length=200)]
+Lines = Annotated[list[Line], Field(max_length=40)]
+Seats = Annotated[int, Field(ge=1, le=100)]
+
+
+class _TrekFields(BaseModel):
+    """What an admin may set. Rating and reviews are left out on purpose: they belong to guests."""
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+
+class TrekUpdate(_TrekFields):
+    """Send only what should change."""
+    destination: Slug | None = None
+    name: Annotated[str, Field(min_length=3, max_length=160)] | None = None
+    kind: Annotated[str, Field(min_length=2, max_length=40)] | None = None
+    difficulty: Difficulty | None = None
+    days: Annotated[int, Field(ge=1, le=60)] | None = None
+    max_altitude_m: Annotated[int, Field(ge=0, le=8849)] | None = None
+    price: Annotated[int, Field(ge=1, le=10_000_000)] | None = None
+    group_size: Annotated[int, Field(ge=1, le=100)] | None = None
+    summary: Annotated[str, Field(min_length=10, max_length=2000)] | None = None
+    photo: Annotated[Photo, AfterValidator(_photo_host)] | None = None
+    tagline: Annotated[str, Field(max_length=80)] | None = None
+    best_season: Annotated[str, Field(max_length=60)] | None = None
+    seasons: Annotated[list[Season], Field(max_length=3)] | None = None
+    highlights: Lines | None = None
+    includes: Lines | None = None
+    excludes: Lines | None = None
+    packing: Annotated[list[PackingGroup], Field(max_length=20)] | None = None
+    itinerary: Annotated[list[ItineraryDay], Field(max_length=60)] | None = None
+    # The only ones that may be cleared with null:
+    duration_label: Annotated[str, Field(max_length=20)] | None = None
+    distance_km: Annotated[int, Field(ge=1, le=2000)] | None = None
+    effort: Effort | None = None
+
+    @model_validator(mode="after")
+    def _something_to_change(self):
+        if not self.model_fields_set:
+            raise ValueError("Nothing to change")
+        for name in self.model_fields_set - {"duration_label", "distance_km", "effort"}:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} can't be null")
+        return self
+
+
+class TrekCreate(TrekUpdate):
+    slug: Slug
+    destination: Slug
+    name: Annotated[str, Field(min_length=3, max_length=160)]
+    kind: Annotated[str, Field(min_length=2, max_length=40)] = "Trek"
+    difficulty: Difficulty
+    days: Annotated[int, Field(ge=1, le=60)]
+    max_altitude_m: Annotated[int, Field(ge=0, le=8849)]
+    price: Annotated[int, Field(ge=1, le=10_000_000)]   # whole rupees
+    group_size: Annotated[int, Field(ge=1, le=100)]
+    summary: Annotated[str, Field(min_length=10, max_length=2000)]
+    photo: Annotated[Photo, AfterValidator(_photo_host)]
+    seasons: Annotated[list[Season], Field(min_length=1, max_length=3)]
+
+
+class DepartureCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    date: date
+    seats_total: Seats
+
+
+class SeatsUpdate(BaseModel):
+    """The size of the batch. Seats already sold stay sold; `seats_left` is worked out from them."""
+    model_config = ConfigDict(extra="forbid")
+    seats_total: Seats
 
 
 HealthState = Literal["ok", "degraded", "down", "unknown"]

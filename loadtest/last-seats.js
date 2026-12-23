@@ -1,5 +1,6 @@
 // More buyers than seats, all at once, while other visitors keep reloading the (cached) list.
 // Passes only if every seat is sold exactly once and the list shows the right number afterwards.
+// The API's booking limit must be off (RATE_LIMIT_BOOKINGS_PER_MIN=0), because all 60 buyers share one address.
 // It makes real bookings in the local database; README.md says how to undo them.
 import http from "k6/http";
 import { check } from "k6";
