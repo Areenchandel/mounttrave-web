@@ -18,9 +18,11 @@ say() { printf '\n\033[1m> %s\033[0m\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 k() { kubectl --context "kind-$CLUSTER" "$@"; }
 
+fetch() { curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 "$@"; }
+
 download() { # url, sha256, target
   echo "Downloading $1"
-  curl -fsSL --retry 3 -o "$3.tmp" "$1"
+  fetch "$1" -o "$3.tmp"
   echo "$2  $3.tmp" | sha256sum -c --quiet - || die "Checksum mismatch: $1"
   chmod +x "$3.tmp" && mv "$3.tmp" "$3"
 }
@@ -36,11 +38,11 @@ tools() {
   mkdir -p .bin
   if [ ! -x ".bin/kind$ext" ]; then
     file=https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-$os-$arch
-    download "$file" "$(curl -fsSL "$file.sha256sum" | cut -d' ' -f1)" ".bin/kind$ext"
+    download "$file" "$(fetch "$file.sha256sum" | cut -d' ' -f1)" ".bin/kind$ext"
   fi
   if ! command -v kubectl >/dev/null; then # Docker Desktop normally brings its own
     file=https://dl.k8s.io/release/$KUBECTL_VERSION/bin/$os/$arch/kubectl$ext
-    download "$file" "$(curl -fsSL "$file.sha256")" ".bin/kubectl$ext"
+    download "$file" "$(fetch "$file.sha256")" ".bin/kubectl$ext"
   fi
 }
 
@@ -135,6 +137,14 @@ wait_healthy() { # until every Application runs the newest commit of the lab bra
   die "Not everything is healthy after 15 minutes. Look at: kubectl get pods -A"
 }
 
+wait_api() { # Traefik can need a few seconds more to pick up its routes
+  for _ in $(seq 60); do
+    if curl -fsS -o /dev/null --max-time 5 http://localhost:8000/readyz 2>/dev/null; then return; fi
+    sleep 2
+  done
+  die "The API does not answer on http://localhost:8000. See: bash infra/lab.sh status"
+}
+
 watch_release() {
   local want=${1:-} phase message line last="" i
   say "Watching the release (graphs: http://localhost:3001). Ctrl+C only stops watching."
@@ -204,6 +214,7 @@ cmd_up() {
   k apply -f argocd/root.yaml >/dev/null
   sync_now
   wait_healthy
+  wait_api
   say "The lab is ready"
   urls
 }
