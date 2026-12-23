@@ -118,7 +118,7 @@ second always-on free service in the same Render workspace. Without a key the pa
 ```
 /            Next.js site (Vercel)
 backend/     FastAPI API + worker (Render/Koyeb + Neon), docker-compose for local
-infra/       local DevOps lab: kind, Helm, ArgoCD, Argo Rollouts, Prometheus/Grafana, Terraform (LocalStack)
+infra/       local Kubernetes lab: GitOps canary releases with automatic rollback (see infra/README.md)
 render.yaml  Render blueprint for the API
 ```
 

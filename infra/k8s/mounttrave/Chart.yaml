@@ -1,0 +1,4 @@
+apiVersion: v2
+name: mounttrave
+description: MountTrave API, worker and Postgres for the local lab, released as a canary
+version: 0.1.0

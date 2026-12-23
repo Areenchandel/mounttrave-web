@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mounttrave-worker
+  annotations:
+    checkov.io/skip1: CKV_K8S_8=Not a server, and it exits when it breaks
+    checkov.io/skip2: CKV_K8S_9=Not a server, so nothing waits for it
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: mounttrave-worker } }
+  template:
+    metadata: { labels: { app: mounttrave-worker } }
+    spec:
+      {{- include "podSecurity" . | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ .Values.release.image }}
+          command: [python, -m, app.worker]
+          {{- include "appEnv" . | nindent 10 }}
+          resources:
+            requests: { cpu: 25m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          {{- include "containerSecurity" . | nindent 10 }}

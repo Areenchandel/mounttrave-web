@@ -1,0 +1,87 @@
+{{- $chaos := or (gt (float64 .Values.release.failureRate) 0.0) (gt (float64 .Values.release.latencyMs) 0.0) }}
+# A Rollout is a Deployment that knows how to do a canary.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: { name: mounttrave-api }
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 180
+  progressDeadlineAbort: true # a version that never becomes Ready is rolled back too
+  selector: { matchLabels: { app: mounttrave-api } }
+  strategy:
+    canary:
+      stableService: mounttrave-api-stable
+      canaryService: mounttrave-api-canary
+      trafficRouting: { traefik: { weightedTraefikServiceName: mounttrave-api } }
+      steps:
+        - setWeight: 20
+        - pause: { duration: {{ .Values.canary.stepSeconds }}s }
+        - setWeight: 50
+        - pause: { duration: {{ .Values.canary.stepSeconds }}s }
+      # Checks the canary's real metrics the whole time, and aborts the release when they are bad.
+      analysis:
+        startingStep: 1
+        templates: [{ templateName: mounttrave-api-canary }]
+  template:
+    metadata:
+      labels: { app: mounttrave-api, release: {{ .Values.release.name | quote }} }
+    spec:
+      {{- include "podSecurity" . | nindent 6 }}
+      containers:
+        - name: api
+          image: {{ .Values.release.image }}
+          command: [uvicorn, "{{ if $chaos }}chaos:app{{ else }}app.main:app{{ end }}", --host, 0.0.0.0, --port, "8000", --proxy-headers, "--forwarded-allow-ips=*"]
+          {{- include "appEnv" . | nindent 10 }}
+            {{- if $chaos }}
+            - { name: PYTHONPATH, value: "/srv:/lab" }
+            - { name: CHAOS_FAILURE_RATE, value: {{ .Values.release.failureRate | quote }} }
+            - { name: CHAOS_LATENCY_MS, value: {{ .Values.release.latencyMs | quote }} }
+            {{- end }}
+          ports: [{ name: http, containerPort: 8000 }]
+          # Keep serving until Traefik has stopped sending requests here, so a release drops none.
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 15, timeoutSeconds: 3, initialDelaySeconds: 15 }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          {{- include "containerSecurity" . | nindent 10 }}
+          {{- if $chaos }}
+          volumeMounts: [{ name: lab, mountPath: /lab }]
+      volumes: [{ name: lab, configMap: { name: lab-scripts } }]
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mounttrave-api-stable }
+spec:
+  selector: { app: mounttrave-api }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mounttrave-api-canary }
+spec:
+  selector: { app: mounttrave-api }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+# Argo Rollouts writes the weights here (100/0, then 80/20, then 50/50).
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata: { name: mounttrave-api }
+spec:
+  weighted:
+    services:
+      - { name: mounttrave-api-stable, port: 8000 }
+      - { name: mounttrave-api-canary, port: 8000 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: mounttrave-api }
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/`)
+      services: [{ kind: TraefikService, name: mounttrave-api }]

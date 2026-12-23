@@ -1,0 +1,12 @@
+# One node keeps memory low. Ports open on this PC only (127.0.0.1), not on the Wi-Fi network.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: mounttrave
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      - { containerPort: 30000, hostPort: 8000, listenAddress: 127.0.0.1 } # Traefik -> API (same port as docker compose)
+      - { containerPort: 30001, hostPort: 8090, listenAddress: 127.0.0.1 } # ArgoCD
+      - { containerPort: 30002, hostPort: 3001, listenAddress: 127.0.0.1 } # Grafana
+      - { containerPort: 30003, hostPort: 9090, listenAddress: 127.0.0.1 } # Prometheus

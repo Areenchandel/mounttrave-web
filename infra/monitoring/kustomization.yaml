@@ -1,0 +1,12 @@
+# Prometheus + Grafana only (no operator, Alertmanager or node-exporter), to save memory.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources: [prometheus.yaml, grafana.yaml]
+configMapGenerator:
+  - name: prometheus-config
+    files: [config/prometheus.yml, config/rules.yml]
+  - name: grafana-provisioning
+    files: [config/datasource.yml, config/dashboards.yml]
+  - name: grafana-dashboards
+    files: [config/canary.json]
