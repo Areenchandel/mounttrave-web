@@ -98,6 +98,14 @@ class Cache:
             return False
         return self._clear_now()
 
+    def publish(self, channel: str, message: str) -> None:
+        """Send to app.live in the other processes. Never raises; one Redis command."""
+        if self.available:
+            try:
+                self._redis.publish(channel, message)
+            except RedisError as e:
+                self._failed("publish", e)
+
     def _clear_now(self) -> bool:
         try:
             with self._redis.pipeline(transaction=True) as p:

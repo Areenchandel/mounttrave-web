@@ -93,6 +93,8 @@ class Departure(Base):
     date: Mapped[date] = mapped_column(Date)
     seats_total: Mapped[int] = mapped_column(Integer)
     seats_left: Mapped[int] = mapped_column(Integer)
+    # +1 with every seat change, under the row lock, so live updates that arrive out of order can be told apart.
+    seats_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     journey: Mapped[Journey] = relationship(back_populates="departures")
 

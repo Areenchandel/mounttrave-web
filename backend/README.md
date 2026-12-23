@@ -17,7 +17,7 @@ Browser ──POST /bookings (Idempotency-Key)──▶ API ──┐ one transa
                                                      │  [postgres queue] INSERT job (outbox)
                                                      └─ COMMIT ──▶ [sqs queue] publish booking.created
 Worker ◀── receive ── queue      render itinerary + email (simulated) ─▶ UPDATE booking CONFIRMED ─▶ ack
-Browser ──GET /bookings/{id} every 1.5 s──▶ PENDING … CONFIRMED
+Browser ◀── WebSocket /ws/treks ── API ◀── Redis Pub/Sub ── Worker      (without it: GET /bookings/{id} every 1.5 s)
 ```
 
 | Guarantee | How |
@@ -42,6 +42,7 @@ Browser ──GET /bookings/{id} every 1.5 s──▶ PENDING … CONFIRMED
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 15, 14 | same |
 | `RATE_LIMIT_AUTH_PER_MIN`, `RATE_LIMIT_BOOKINGS_PER_MIN` | 5, 20 | same; 0 = no limit |
 | `CLIENT_IP_HEADER` | unset | `CF-Connecting-IP` (automatic on Render); `X-Forwarded-For` behind an AWS load balancer |
+| `WS_MAX_CONNECTIONS`, `WS_MAX_PER_CLIENT` | 200, 20 | same; open live connections per API container, and per visitor's address |
 | `MIGRATE_ON_START` | unset (compose has a `migrate` job) | `true` (migrate + seed before the API starts) |
 | `WORKER_QUIET_AFTER_S` | not used | 120: the embedded worker stops polling after this long without a job, so Neon can suspend |
 | `PORT` | 8000 | injected by the host |
@@ -102,6 +103,28 @@ Per visitor and minute: 5 `POST`s to `/auth/*`, 20 `POST`s to `/bookings`. Then 
 
 An accepted request costs about 6 Redis commands of Upstash's 500,000 a month. A refused visitor costs none until the wait is over.
 
+## Live updates
+Seat counts change on every open page when anyone books, and a booking turns from PENDING to CONFIRMED by itself. The code is `app/live.py`
+and `api/routes/live.py`; the browser side is `../lib/live.ts`. Messages: "Live updates" in `../API_CONTRACT.md`.
+
+| Question | Answer |
+|---|---|
+| Why Redis Pub/Sub? | A visitor is connected to one container, but the change happens in another one or in the worker. Each container subscribes once and passes news on to its own visitors |
+| Redis is down? | A container still tells its own visitors. With one container that is everybody |
+| The socket is blocked, or the API restarts? | The page asks over HTTP as before: booking status every 1.5 s, seats every 15 s. While connected it asks only every 5 s and 60 s, in case a message got lost |
+| Two bookings arrive in the wrong order? | Each seat change raises `departures.seats_version` under the row lock. The browser ignores an older version |
+| Who sees a booking's status? | Only a socket that asked for that booking and passed the check of `GET /bookings/{id}`. Events hold no names, emails or phone numbers |
+| Another website connects? | Refused. CORS doesn't cover WebSockets, so the server checks `Origin` against the same list |
+| Several containers behind an AWS load balancer? | Works, without sticky sessions. A message every 25 s keeps the connection under the balancer's 60 s idle limit |
+
+When a booking is made its seats are taken at once, so other visitors see the new count then, about two seconds before the worker confirms it.
+
+Measured in a cloud sandbox, not on the live site, in a container of Render's free size (0.1 CPU, 512 MB): 200 open connections took about 10 MB,
+and an update reached all of them within 10 ms of being published on the same machine. Over the internet the network adds its own delay.
+
+Upstash: one command per seat change and one per confirmation. Pings are free. The connected page never makes the database work between bookings, except for
+the 60-second check while a trek is open.
+
 ## Running it at $0 in production
 `../render.yaml` is a ready Render blueprint: one free Docker web service running the API with the worker in-process, on Neon.
 Render's pre-deploy command is paid-only, so `MIGRATE_ON_START=true` runs `alembic upgrade head && python -m app.seed` when the container starts. The seed rolls past departure dates forward a year, so the demo never runs out of trips.
@@ -122,11 +145,12 @@ app/
   config.py             env settings (pydantic-settings)
   cache.py              Redis cache for the catalogue (optional)
   security.py           password hashing, access and refresh tokens
+  live.py               live updates: open sockets, Redis Pub/Sub
   ratelimit.py          sliding-window limits (Redis, or memory without it)
   make_admin.py         gives an account the ADMIN role
   db.py  models.py      engine/session, SQLAlchemy models
   schemas.py            request/response models (match ../lib/types.ts)
-  api/routes/           catalog.py  bookings.py  auth.py  admin.py  health.py  (../deps.py: who is asking)
+  api/routes/           catalog.py  bookings.py  auth.py  admin.py  live.py  health.py  (../deps.py: who is asking)
   services/             catalog.py  bookings.py (locking, idempotency, pricing, confirm)
   messaging/            base.py (interface)  sqs_queue.py  postgres_queue.py
   worker.py             consumer loop, retries, DLQ, reconciler, graceful SIGTERM

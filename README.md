@@ -43,6 +43,7 @@ components/
     primitives.tsx        Button, Chip, SectionHead, Reveal
 lib/
   api.ts                  API client (NEXT_PUBLIC_API_URL), mock transport, formatters
+  live.ts                 live seat counts and booking status (WebSocket, with HTTP polling as the fallback)
   types.ts                response types (see API_CONTRACT.md)
   catalog.json            copy of backend/app/seed_data.json (bundled fallback catalogue)
   mock-data.ts            loads catalog.json, rolls past dates forward
@@ -61,7 +62,7 @@ lib/
 `lib/api.ts` reads `NEXT_PUBLIC_API_URL`. With no URL (or `NEXT_PUBLIC_USE_MOCK=true`) it uses an in-browser mock
 with the same shapes, including bookings that go PENDING then CONFIRMED (the SQS worker in the real system).
 Endpoints used: `GET /destinations`, `GET /experiences`, `GET /journeys`, `GET /journeys/{slug}`,
-`GET /treks/{slug}/availability`, `GET /addons`, `POST /bookings` (with `Idempotency-Key`), `GET /bookings/{id}`. See `API_CONTRACT.md`.
+`GET /treks/{slug}/availability`, `GET /addons`, `POST /bookings` (with `Idempotency-Key`), `GET /bookings/{id}`, and the WebSocket `/ws/treks`. See `API_CONTRACT.md`.
 
 ## Running against the real backend
 Needs Docker. Works the same in PowerShell, Git Bash, macOS and Linux:

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs mounttrave-api:local with Postgres, LocalStack SQS and the worker (backend/docker-compose.yml),
-# then makes one booking while signed in, waits until the worker confirms it, and checks the sign-in limit.
+# then makes one booking while signed in, waits until the worker confirms it, follows a second one over the
+# WebSocket, and checks the sign-in limit.
 set -euo pipefail
 cd "$(dirname "$0")/../../backend"
 api=http://localhost:8000
@@ -44,5 +45,6 @@ expect "Someone else's booking, not signed in" "$(code "$api/api/bookings/$id")"
 expect "Admin route as a normal user" "$(code -X PATCH "$api/api/admin/departures/$departure" -H "$auth" -H "$json" -d '{"seats_total":50}')" 403
 docker compose exec -T api python -m app.make_admin ci@example.com
 expect "Admin route as an admin" "$(code -X PATCH "$api/api/admin/departures/$departure" -H "$auth" -H "$json" -d '{"seats_total":50}')" 200
+docker compose exec -T api python - "$slug" "$departure" < ../.github/scripts/smoke-live.py
 for _ in $(seq 5); do code -X POST "$api/api/auth/login" -H "$json" -d "$account" >/dev/null; done
 expect "Too many sign-in requests in a minute" "$(code -X POST "$api/api/auth/login" -H "$json" -d "$account")" 429

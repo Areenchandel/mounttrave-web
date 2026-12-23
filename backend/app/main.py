@@ -10,8 +10,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import admin, auth, bookings, catalog, health, status
+from app.api.routes import admin, auth, bookings, catalog, health, live, status
 from app.config import get_settings
+from app.live import hub
 from app.logging_setup import request_id, setup_logging
 from app.metrics import requests as request_stats
 from app.ratelimit import RateLimitMiddleware
@@ -27,6 +28,7 @@ NOT_MEASURED = ("/healthz", "/readyz", "/status")  # probes would flatter the la
 async def lifespan(app: FastAPI):
     if not settings.auth_ready:
         log.warning("sign-in is off: JWT_SECRET is missing, shorter than 32 characters, or the public example")
+    hub.start()
     worker = None
     if settings.worker_embedded:
         # Free-tier mode: one container runs the API and the worker loop.
@@ -37,6 +39,7 @@ async def lifespan(app: FastAPI):
         app.state.worker, app.state.worker_thread = worker, thread
         log.info("embedded worker started", extra={"queue": settings.queue_kind})
     yield
+    await hub.stop()
     if worker:
         worker.stop()
 
@@ -93,6 +96,7 @@ async def access_log(request: Request, call_next):
     return response
 
 
+app.include_router(live.router)   # /ws/treks
 app.include_router(health.router)
 app.include_router(health.router, prefix=settings.api_prefix, include_in_schema=False)  # reachable via NEXT_PUBLIC_API_URL
 app.include_router(status.router, prefix=settings.api_prefix)

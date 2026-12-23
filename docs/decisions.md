@@ -70,3 +70,13 @@ Each decision says what the problem was, what was chosen, what it costs, and whe
 - **What it costs:** it proves less than a real account would. Free LocalStack creates the roles but does not enforce them. The code has never been applied to real AWS,
   and the live site is not managed by Terraform. Details: [infra/terraform](../infra/terraform/README.md).
 - **Change it when:** there is an AWS account to use. The module stays the same; it needs a second small `main.tf` and shared state.
+
+## 10. WebSockets with Redis Pub/Sub, and polling as the safety net
+- **Problem:** seat counts were up to 15 seconds old, and the page asked for a booking's status every 1.5 seconds.
+- **Decision:** the API pushes changes over a WebSocket. Redis Pub/Sub carries them from the worker and from other API containers.
+- **Why Pub/Sub, which can lose messages:** a lost message only means a late one. PostgreSQL has the truth, and the page still asks for it now and then.
+  A queue such as SQS gives each message to one reader, but here every container needs it.
+- **Order:** two bookings can be announced in the wrong order. Each seat change therefore has a version number, and the browser keeps the highest.
+- **What it costs:** open connections to look after: limits, reconnecting, and a check of the visitor's website, because CORS doesn't cover WebSockets.
+- **Measured in a cloud sandbox, not on the live site:** 200 connections took about 10 MB on a container of Render's free size.
+- **Change it when:** updates must never be lost. Redis Streams can replay what a visitor missed.

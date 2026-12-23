@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.cache import clear_catalog
+from app.live import seats_changed
 from app.models import Departure, Destination, Journey
 from app.schemas import DepartureCreate, TrekCreate, TrekUpdate
 from app.services.catalog import get_journey, journey_detail
@@ -89,7 +90,9 @@ def set_seats(db: Session, departure_id: str, seats_total: int) -> Departure:
         db.rollback()
         raise AdminError(409, f"{sold} seats are already sold, so the batch can't be smaller than that")
     departure.seats_total, departure.seats_left = seats_total, seats_total - sold
+    departure.seats_version += 1
     db.commit()
     clear_catalog()
+    seats_changed(departure)
     log.info("seats changed", extra={"departure": departure_id, "seats_total": seats_total, "sold": sold})
     return departure

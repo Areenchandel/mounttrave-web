@@ -10,6 +10,7 @@
   otherwise it is published right after commit and the worker's reconciler covers a lost publish.
 * Accounts: a booking made while signed in belongs to that user, and only they or an admin can see or cancel
   it. Guest bookings have no owner and work as before.
+* Live updates: published after the commit (app/live.py), so nobody is told about a change that didn't happen.
 * Cache: cleared right after the commit whenever seats change. It is never read here.
 """
 import hashlib
@@ -26,6 +27,7 @@ from sqlalchemy.orm import Session, joinedload, lazyload, load_only
 
 from app.cache import clear_catalog
 from app.config import get_settings
+from app.live import booking_changed, seats_changed
 from app.messaging import BOOKING_CREATED, MessageQueue
 from app.models import Addon, Booking, Departure, IdempotencyKey, Journey, User
 from app.schemas import BookingCreate
@@ -123,6 +125,7 @@ def create_booking(db: Session, queue: MessageQueue, body: BookingCreate, key: s
                                if left else "This departure is sold out")
 
         dep.seats_left -= body.guests
+        dep.seats_version += 1
         addons = price_addons(db, body.addons, body.guests, dep.journey.days)
         subtotal, tax, total = price(dep.journey.price, body.guests, settings.tax_rate_bp,
                                      sum(a["amount"] for a in addons))
@@ -147,6 +150,7 @@ def create_booking(db: Session, queue: MessageQueue, body: BookingCreate, key: s
         raise
 
     clear_catalog()
+    seats_changed(dep)
     if not queue.transactional:
         try:
             queue.publish(BOOKING_CREATED, {"booking_id": booking.id})
@@ -198,10 +202,13 @@ def cancel_booking(db: Session, booking_id: str, email: str | None = None, user:
         raise BookingError(409, "Booking is already cancelled")
     dep = db.scalars(select(Departure).where(Departure.id == booking.departure_id).with_for_update()).one()
     dep.seats_left += booking.guests
+    dep.seats_version += 1
     booking.status = "CANCELLED"
     booking.cancelled_at = datetime.now(timezone.utc)
     db.commit()
     clear_catalog()
+    seats_changed(dep)
+    booking_changed(booking)
     db.refresh(booking)
     return booking
 
@@ -218,4 +225,5 @@ def confirm_booking(db: Session, booking_id: str) -> str:
     booking.status = "CONFIRMED"
     booking.confirmed_at = datetime.now(timezone.utc)
     db.commit()
+    booking_changed(booking)
     return "confirmed"

@@ -8,10 +8,13 @@ import type { SeatStatus } from "@/components/trek/SeatBadge";
 import { TrekDetail } from "@/components/trek/TrekDetail";
 import { Button } from "@/components/ui/primitives";
 import { api, ApiError, bundled, fmtDate, inr, USE_MOCK } from "@/lib/api";
+import { liveDepartures, useLiveConnected, useLiveSeats, watchBooking, withLiveSeats } from "@/lib/live";
 import type { Addon, Booking, JourneyDetail } from "@/lib/types";
 import { useDialog } from "@/lib/use-dialog";
 
-const SEAT_POLL_MS = 15_000;
+// How often to ask over HTTP: without the live connection, and with it (then only as a safety net).
+const SEAT_POLL_MS = { offline: 15_000, live: 60_000 };
+const BOOKING_POLL_MS = { offline: 1_500, live: 5_000 };
 
 function Reservation({ booking, journey, titleId, onClose }: { booking: Booking; journey: JourneyDetail; titleId: string; onClose: () => void }) {
   const done = booking.status === "CONFIRMED";
@@ -50,13 +53,16 @@ export function BookingDrawer({ slug, guests, addons, onClose, onBooked }: {
   const [error, setError] = useState<string>();
   const [step, setStep] = useState<"detail" | "book">("detail");
   const [booking, setBooking] = useState<Booking | null>(null);
+  const connected = useLiveConnected();
+  const pace = connected ? "live" : "offline";
   useDialog(!!slug, panel, onClose);
+  useLiveSeats(useCallback(() => setJourney((j) => j && withLiveSeats(j)), []));
 
   const refreshSeats = useCallback(async (s: string, alive: () => boolean = () => true) => {
     try {
       const a = await api.getAvailability(s);
       if (!alive()) return;
-      setJourney((j) => (j?.slug === s ? { ...j, departures: a.departures } : j));
+      setJourney((j) => (j?.slug === s ? { ...j, departures: liveDepartures(a.departures) } : j));
       setSeats(USE_MOCK ? "sample" : "live");
     } catch {
       if (alive()) setSeats("saved");
@@ -67,9 +73,10 @@ export function BookingDrawer({ slug, guests, addons, onClose, onBooked }: {
   useEffect(() => {
     if (!slug) return;
     let live = true;
-    setJourney(bundled.journey(slug)); setSeats("checking"); setError(undefined); setBooking(null); setStep("detail");
+    const copy = bundled.journey(slug);
+    setJourney(copy && withLiveSeats(copy)); setSeats("checking"); setError(undefined); setBooking(null); setStep("detail");
     api.getJourney(slug)
-      .then((j) => { if (live) { setJourney(j); setSeats(USE_MOCK ? "sample" : "live"); } })
+      .then((j) => { if (live) { setJourney(withLiveSeats(j)); setSeats(USE_MOCK ? "sample" : "live"); } })
       .catch((e: ApiError) => { if (live) setError(e.message); });
     return () => { live = false; };
   }, [slug]);
@@ -80,22 +87,29 @@ export function BookingDrawer({ slug, guests, addons, onClose, onBooked }: {
     let live = true;
     const tick = () => { if (!document.hidden) void refreshSeats(slug, () => live); };
     tick();
-    const t = setInterval(tick, SEAT_POLL_MS);
+    const t = setInterval(tick, SEAT_POLL_MS[pace]);
     return () => { live = false; clearInterval(t); };
-  }, [slug, booking, refreshSeats]);
+  }, [slug, booking, refreshSeats, pace]);
 
   useEffect(() => { scroller.current?.scrollTo(0, 0); }, [step, slug, booking?.id]);
 
-  // Poll while the booking is PENDING (the backend's worker confirms it). A failed poll schedules the next one too.
+  // The live connection reports the confirmation at once.
+  const pendingId = booking?.status === "PENDING" ? booking.id : null;
+  useEffect(() => {
+    if (!pendingId) return;
+    return watchBooking(pendingId, (status) => setBooking((b) => (b?.id === pendingId && b.status === "PENDING" ? { ...b, status } : b)));
+  }, [pendingId]);
+
+  // Also poll while the booking is PENDING (the backend's worker confirms it). A failed poll schedules the next one too.
   const [polls, setPolls] = useState(0);
   useEffect(() => {
     if (booking?.status !== "PENDING") return;
     let live = true;
     const t = setTimeout(() => {
       api.getBooking(booking.id).then((b) => live && setBooking(b)).catch(() => {}).finally(() => live && setPolls((n) => n + 1));
-    }, 1500);
+    }, BOOKING_POLL_MS[pace]);
     return () => { live = false; clearTimeout(t); };
-  }, [booking, polls]);
+  }, [booking, polls, pace]);
 
   return (
     <AnimatePresence>
