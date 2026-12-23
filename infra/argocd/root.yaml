@@ -1,0 +1,13 @@
+# "App of apps": this one Application makes ArgoCD create all the others in apps/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: { name: lab, namespace: argocd }
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Areenchandel/mounttrave-web.git
+    targetRevision: lab
+    path: infra/argocd/apps
+  destination: { server: https://kubernetes.default.svc, namespace: argocd }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

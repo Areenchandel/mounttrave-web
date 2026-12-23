@@ -1,0 +1,19 @@
+# Seen at http://localhost:9090/alerts. Same 99.5 % target as the live /status page.
+groups:
+  - name: mounttrave-slo
+    rules:
+      - record: mounttrave:error_ratio:rate5m
+        expr: |
+          (sum(rate(traefik_service_requests_total{service=~".*mounttrave-api-.*",code=~"5.."}[5m])) or vector(0))
+            / sum(rate(traefik_service_requests_total{service=~".*mounttrave-api-.*"}[5m]))
+      - alert: ErrorBudgetBurn
+        # 14.4x burn: at this speed a 30-day error budget is gone in about 2 days.
+        expr: mounttrave:error_ratio:rate5m > 14.4 * 0.005
+        for: 1m
+        labels: { severity: page }
+        annotations: { summary: "API errors are using up the 99.5 % SLO budget 14x too fast" }
+      - alert: ApiNoTraffic
+        expr: absent(mounttrave:error_ratio:rate5m)
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "No requests are reaching the API" }

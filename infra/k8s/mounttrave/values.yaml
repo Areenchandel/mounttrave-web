@@ -1,0 +1,16 @@
+# Defaults. release.yaml overrides the release block.
+release:
+  name: main
+  image: ghcr.io/areenchandel/mounttrave-api:main
+  failureRate: 0
+  latencyMs: 0
+replicas: 2
+postgres:
+  image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+  password: mounttrave # local lab only, reachable from inside the cluster only
+canary:
+  stepSeconds: 60
+  minSuccessRate: 0.95
+  maxP95Seconds: 0.5
+loadgen:
+  requestsPerSecond: 10

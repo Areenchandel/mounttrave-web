@@ -1,0 +1,10 @@
+# Checks that are switched off on purpose. Everything else still applies.
+skip-check:
+  - CKV_K8S_11 # CPU limits: they slow pods down even when the CPU is idle. Memory limits are set.
+  - CKV_K8S_15 # imagePullPolicy Always: images are pinned (digest or commit tag), so a cached copy is the right one.
+  - CKV_K8S_43 # Digests: used for third-party images. Our own image is pinned by its commit tag.
+  - CKV_K8S_38 # Service account token: only Traefik mounts one, and it needs it to read routes.
+  - CKV_K8S_21 # Default namespace: ArgoCD sets the chart's namespace, which Checkov can't see.
+  - CKV_K8S_35 # Secrets as files: the app reads DATABASE_URL from the environment, as on Render.
+  - CKV_K8S_40 # High UID: Postgres and Grafana images have fixed users (70 and 472). None run as root.
+  - CKV2_K8S_6 # NetworkPolicy: a one-user lab on a laptop, with ports open on localhost only.

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: argocd-cm }
+data:
+  timeout.reconciliation: 60s
+  # Anyone who can open http://localhost:8090 (only this PC) may look, but not change anything.
+  users.anonymous.enabled: "true"
+  # Lets sync waves wait for one Application to be healthy before the next one starts.
+  resource.customizations.health.argoproj.io_Application: |
+    hs = { status = "Progressing", message = "" }
+    if obj.status ~= nil and obj.status.health ~= nil then
+      hs.status = obj.status.health.status
+      if obj.status.health.message ~= nil then hs.message = obj.status.health.message end
+    end
+    return hs

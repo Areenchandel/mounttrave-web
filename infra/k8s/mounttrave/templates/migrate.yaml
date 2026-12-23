@@ -1,0 +1,25 @@
+# Runs before every release: database migrations and seed data (both safe to repeat).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: 4
+  template:
+    metadata: { labels: { app: migrate } }
+    spec:
+      restartPolicy: Never
+      {{- include "podSecurity" . | nindent 6 }}
+      containers:
+        - name: migrate
+          image: {{ .Values.release.image }}
+          command: [sh, -c, "alembic upgrade head && python -m app.seed"]
+          {{- include "appEnv" . | nindent 10 }}
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          {{- include "containerSecurity" . | nindent 10 }}

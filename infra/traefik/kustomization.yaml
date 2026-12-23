@@ -1,0 +1,8 @@
+# Traefik: the cluster's front door. It splits traffic between the stable and canary versions
+# and counts requests, errors and latency for each one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: traefik
+resources:
+  - https://raw.githubusercontent.com/traefik/traefik/v3.8.3/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
+  - traefik.yaml

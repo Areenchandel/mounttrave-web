@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mounttrave-db
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+stringData:
+  POSTGRES_USER: mounttrave
+  POSTGRES_DB: mounttrave
+  POSTGRES_PASSWORD: {{ .Values.postgres.password | quote }}
+  DATABASE_URL: postgresql://mounttrave:{{ .Values.postgres.password }}@postgres:5432/mounttrave
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  clusterIP: None
+  selector: { app: postgres }
+  ports: [{ name: postgres, port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 70, runAsGroup: 70, fsGroup: 70, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          envFrom: [{ secretRef: { name: mounttrave-db } }]
+          env: [{ name: PGDATA, value: /var/lib/postgresql/data/pgdata }]
+          ports: [{ name: postgres, containerPort: 5432 }]
+          readinessProbe: { exec: { command: [pg_isready, -U, mounttrave, -d, mounttrave, -h, 127.0.0.1] }, periodSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: postgres }, periodSeconds: 20, initialDelaySeconds: 30 }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          {{- include "containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 1Gi } }
