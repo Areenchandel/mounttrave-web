@@ -46,6 +46,7 @@ Browser ──GET /bookings/{id} every 1.5 s──▶ PENDING … CONFIRMED
 ## Queue backends
 The API and worker only use `app/messaging/base.py:MessageQueue`.
 - SQS (`QUEUE_URL=http…`, default in docker compose): LocalStack locally; real SQS needs only the URL and no `AWS_ENDPOINT_URL`.
+  The same queues as Terraform code: `../infra/terraform`.
 - Postgres (`QUEUE_URL=postgres`): a `jobs` table read with `FOR UPDATE SKIP LOCKED`. No extra service, so it's the $0 production choice.
 - Upstash Redis/QStash later is one new class.
 

@@ -1,0 +1,23 @@
+# Added on top of backend/docker-compose.yml by tf.sh and CI. It swaps the script that normally creates the
+# queues (sqs-init) for Terraform, so the API and the worker only start once `terraform apply` has worked.
+# Paths are relative to backend/, the folder of the first compose file.
+services:
+  localstack:
+    environment:
+      SERVICES: sqs,iam,sts
+
+  sqs-init:
+    image: hashicorp/terraform:1.17.3
+    entrypoint: ["sh", "-c", "terraform init -input=false -lockfile=readonly && exec terraform \"$$@\"", "terraform"]
+    command: ["apply", "-input=false", "-auto-approve"]
+    working_dir: /terraform
+    environment:
+      TF_VAR_localstack_url: http://localstack:4566
+      TF_DATA_DIR: /data # the 170 MB AWS plugin is downloaded once, into the volume below
+      CHECKPOINT_DISABLE: "1"
+    volumes:
+      - ../infra/terraform:/terraform
+      - terraform-data:/data
+
+volumes:
+  terraform-data:
