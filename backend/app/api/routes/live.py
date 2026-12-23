@@ -95,4 +95,7 @@ async def live(ws: WebSocket):
         hub.leave(c)
         for t in tasks:
             t.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+            t.add_done_callback(lambda t: t.cancelled() or t.exception())   # "the visitor left" is not worth a log entry
+        if tasks:
+            # Not gather(): cancelled itself, it loses track of who cancelled it, and the server sees a crash.
+            await asyncio.wait(tasks)
