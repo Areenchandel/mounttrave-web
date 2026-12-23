@@ -13,7 +13,9 @@ finish() {
 }
 trap finish EXIT
 
-docker compose up -d --no-build --wait
+docker compose up -d --no-build --quiet-pull --wait api
+# Started separately: the worker has no healthcheck, and some Compose versions fail --wait on that.
+docker compose up -d --no-build worker
 curl -fsS "$api/readyz"; echo
 
 read -r slug departure < <(curl -fsS "$api/api/v1/treks" |
