@@ -8,9 +8,11 @@ from app.messaging import get_queue
 router = APIRouter(tags=["health"])
 
 
-@router.get("/healthz")
+@router.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
-    """Liveness: the process is up. No dependencies, so a DB blip doesn't restart the pod."""
+    """Liveness: the process is up. No dependencies, so a DB blip doesn't restart the pod.
+
+    HEAD is allowed because uptime monitors use it."""
     return {"status": "ok"}
 
 

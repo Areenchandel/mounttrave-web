@@ -1,7 +1,8 @@
+import threading
 import time
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
@@ -29,16 +30,27 @@ class PostgresQueue:
     def __init__(self, visibility_timeout_s: int = 30, max_attempts: int = 5) -> None:
         self.visibility = visibility_timeout_s
         self.max_attempts = max_attempts
+        self._published = threading.Event()   # set when this process commits a new job
+
+    def wait_for_publish(self, timeout: float) -> bool:
+        """Sleep without touching the database until this process publishes a job, or timeout."""
+        return self._published.wait(timeout)
+
+    def wake(self) -> None:
+        self._published.set()
 
     def publish(self, topic: str, body: dict[str, Any], session: Session | None = None) -> None:
         if session is not None:          # joins the caller's transaction; committed with the booking
             session.add(Job(topic=topic, payload=body))
+            event.listen(session, "after_commit", lambda _: self.wake(), once=True)
             return
         with SessionLocal.begin() as s:
             s.add(Job(topic=topic, payload=body))
+        self.wake()
 
     def receive(self, max_messages: int = 10, wait_seconds: int = 10) -> list[Message]:
         # Short poll with a capped wait: cheap on serverless Postgres, and the worker backs off when idle.
+        self._published.clear()   # before the query, so a publish that lands after it still wakes us
         deadline = time.monotonic() + wait_seconds
         while True:
             with SessionLocal.begin() as s:
