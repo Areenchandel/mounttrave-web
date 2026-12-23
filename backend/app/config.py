@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # ones can be sent by the visitor. Render: CF-Connecting-IP. AWS ALB: X-Forwarded-For.
     client_ip_header: str | None = Field("CF-Connecting-IP" if os.environ.get("RENDER") else None)
 
+    # Live updates over /ws/treks (app/live.py): most open sockets per API container, and per visitor's address.
+    ws_max_connections: int = Field(200, ge=0)
+    ws_max_per_client: int = Field(20, ge=1)
+
     # Queue behind app.messaging.MessageQueue, chosen by QUEUE_URL:
     #   http(s)://...  AWS SQS or LocalStack queue URL (local DevOps lab)
     #   postgres / unset  jobs table in DATABASE_URL (free tier: no extra service, transactional outbox)

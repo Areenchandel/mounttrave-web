@@ -7,6 +7,8 @@ RUN python -m venv --without-pip /venv && pip --python /venv/bin/python install 
 
 FROM python:3.13-slim
 ENV PATH=/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000
+# WebSocket messages are tiny: refuse big ones, and skip compression, which costs memory for every open socket.
+ENV UVICORN_WS_MAX_SIZE=4096 UVICORN_WS_PER_MESSAGE_DEFLATE=false
 # Nothing installs packages at runtime, so pip (and the old libraries bundled inside it) is left out.
 RUN pip uninstall -y pip && useradd --uid 10001 --create-home --shell /usr/sbin/nologin app
 WORKDIR /srv

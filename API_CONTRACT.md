@@ -45,7 +45,22 @@ Allowed requests carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
 
 Booking: `id, trek_slug, trek_name, destination, departure_id, departure_date, days, travellers[], contact_phone, subtotal, tax, total, currency, status (PENDING|CONFIRMED|CANCELLED), created_at, confirmed_at?`
 
-Status flow: API creates PENDING and publishes to SQS; the notification worker generates the itinerary PDF, sends the email, and sets CONFIRMED. The frontend polls `GET /bookings/{id}` every 1.5 s while PENDING.
+Status flow: API creates PENDING and publishes to SQS; the notification worker generates the itinerary PDF, sends the email, and sets CONFIRMED. The frontend hears of it over the live connection, and also polls `GET /bookings/{id}`.
+
+## Live updates (WebSocket)
+`wss://<api host>/ws/treks`, not under `/api/v1`. The `Origin` must be on the CORS list. Refused with 403: another origin, or too many connections.
+
+The browser sends only `{"type": "watch", "booking_id": "MT-...", "token": "<access_token>" or null}`. It gets the booking's status back at once and after every change.
+A booking that doesn't exist, or that this visitor may not see, gets no answer. Any other message closes the connection (1008).
+
+| From the server | Who gets it | Meaning |
+|---|---|---|
+| `{"type": "seats", slug, departure_id, seats_left, seats_total, seats_version}` | Everyone | Ignore it if `seats_version` isn't higher than the one already shown |
+| `{"type": "booking", id, status}` | Who watches it | Status of the booking |
+| `{"type": "resync"}` | Everyone | Updates may have been missed: load the lists again |
+| `{"type": "ping"}` | Everyone, every 25 s | Still connected |
+
+Every departure in the REST answers also has `seats_version`. After a lost connection, connect again with growing pauses and load the lists again.
 
 
 ## v2 frontend additions (Next.js site)
@@ -56,12 +71,12 @@ The editorial site calls these names; map them to the routes above or add aliase
 | GET | `/journeys` | Same as `/treks`, plus `guests` filter (departures with at least that many seats). Items carry `photo{src,alt}` |
 | GET | `/journeys/{slug}` | Same as `/treks/{slug}` |
 | POST | `/bookings` | Body `{journey_slug, departure_id, guests, lead_name, email, phone}`, header `Idempotency-Key`. 201 PENDING, 409 when seats run out |
-| GET | `/bookings/{id}` | Polled every 1.5 s while PENDING |
+| GET | `/bookings/{id}` | Polled while PENDING: every 1.5 s, or every 5 s while the live connection is open |
 
 ## Backend notes (backend/, v1 implementation)
 - `Idempotency-Key` is required on `POST /bookings` (8-255 chars). Same key + same body returns the original booking with `200` and `Idempotent-Replayed: true`; same key + different body returns `422`.
 - `POST /bookings/{id}/cancel` needs `{email}` (the lead guest's email) for a guest booking. The signed-in owner and admins need no body. Releases seats; `409` if already cancelled.
-- Health: `GET /healthz` (liveness), `GET /readyz` (database + queue), `GET /status` (component health and request stats for the /status page; always 200, cached 30 s, wakes the database, so never point a monitor at it). Its `cache` block (`state` off/ok/down, `hits`, `misses`) never changes the overall status. OpenAPI docs at `/api/v1/docs`.
+- Health: `GET /healthz` (liveness), `GET /readyz` (database + queue), `GET /status` (component health and request stats for the /status page; always 200, cached 30 s, wakes the database, so never point a monitor at it). Its `cache` block (`state` off/ok/down, `hits`, `misses`) and its `live` block (`connections`, `redis`) never change the overall status. OpenAPI docs at `/api/v1/docs`.
 
 ## Catalogue expansion (treks, filters, add-ons)
 Every path is also served without the version, e.g. `GET /api/treks` and `POST /api/bookings`.

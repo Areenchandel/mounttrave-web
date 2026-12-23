@@ -18,7 +18,8 @@ SORTS = {
 
 
 def _dep(d: Departure) -> dict:
-    return {"id": d.id, "date": d.date, "seats_total": d.seats_total, "seats_left": d.seats_left}
+    return {"id": d.id, "date": d.date, "seats_total": d.seats_total, "seats_left": d.seats_left,
+            "seats_version": d.seats_version}
 
 
 def journey_summary(j: Journey, today: date | None = None, guests: int = 1) -> dict:

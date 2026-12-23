@@ -8,6 +8,7 @@ from sqlalchemy import text
 from app.cache import get_cache
 from app.config import get_settings
 from app.db import engine
+from app.live import hub
 from app.messaging import get_queue
 from app.metrics import requests
 
@@ -83,4 +84,5 @@ def collect(worker=None, thread=None) -> dict:
         "requests": requests.snapshot(),
         "confirmation": confirmation,
         "cache": _cache(),
+        "live": {"connections": len(hub.connections), "redis": hub.redis_state},
     }

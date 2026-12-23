@@ -31,6 +31,8 @@ export interface Departure {
   date: string; // YYYY-MM-DD
   seats_total: number;
   seats_left: number;
+  /** Goes up with every seat change. Missing in the bundled catalogue, which is older than anything live. */
+  seats_version?: number;
 }
 
 export interface ItineraryDay {

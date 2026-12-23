@@ -15,6 +15,7 @@ import { CompareDialog, CompareTray, MAX_COMPARE } from "@/components/trek/Compa
 import { RidgeLine } from "@/components/ui/RidgeLine";
 import { api, bundled, USE_MOCK } from "@/lib/api";
 import { applyFilters, NO_FILTERS, priceBounds, type Filters } from "@/lib/filters";
+import { useLiveSeats, withLiveSeats } from "@/lib/live";
 import type { Addon, Destination, Experience, JourneySummary } from "@/lib/types";
 import { useStoredList } from "@/lib/use-stored-list";
 
@@ -34,7 +35,13 @@ export function Landing() {
   const saved = useStoredList("mt-saved");
   const compare = useStoredList("mt-compare", MAX_COMPARE);
 
-  const loadJourneys = useCallback((fresh = false) => api.getJourneys(fresh).then((r) => { setJourneys(r.items); setWaking(false); }).catch(() => {}), []);
+  const loadJourneys = useCallback((fresh = false) => api.getJourneys(fresh).then((r) => { setJourneys(r.items.map(withLiveSeats)); setWaking(false); }).catch(() => {}), []);
+
+  // Seat counts on the cards follow every booking, whoever makes it.
+  useLiveSeats(
+    useCallback(() => setJourneys((js) => js.map(withLiveSeats)), []),
+    useCallback(() => void loadJourneys(true), [loadJourneys]),
+  );
 
   // The bundled catalogue renders at once; live data replaces it when the API answers (a cold start takes up to a minute).
   useEffect(() => {

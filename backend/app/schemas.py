@@ -44,6 +44,7 @@ class DepartureOut(BaseModel):
     date: date
     seats_total: int
     seats_left: int
+    seats_version: int   # goes up with every seat change; a live update with a lower one is old news
 
 
 class ItineraryDay(BaseModel):
@@ -353,6 +354,12 @@ class CacheOut(BaseModel):
     misses: int
 
 
+class LiveOut(BaseModel):
+    """WebSocket visitors in this process, and its Redis subscription. Never changes the overall status."""
+    connections: int
+    redis: Literal["off", "ok", "down"]
+
+
 class StatusOut(BaseModel):
     status: Literal["ok", "degraded", "down"]
     checked_at: datetime
@@ -363,3 +370,4 @@ class StatusOut(BaseModel):
     requests: RequestStatsOut
     confirmation: ConfirmationOut | None
     cache: CacheOut
+    live: LiveOut
