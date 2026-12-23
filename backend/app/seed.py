@@ -2,8 +2,8 @@
 
 seed_data.json is also copied to lib/catalog.json, the bundled data the site shows while the API wakes up.
 Departure dates in the past are rolled forward by whole years, so the live demo never runs dry.
-Safe to re-run: catalogue text and prices are updated from the file, but existing departures (seat counts)
-and bookings are left alone unless --reset is given.
+Safe to re-run: catalogue text and prices are updated from the file, but treks changed by an admin, existing
+departures (seat counts) and bookings are left alone unless --reset is given. Accounts are never touched.
 """
 import argparse
 import json
@@ -39,12 +39,12 @@ def seed(reset: bool = False) -> dict[str, int]:
         if reset:
             s.execute(text("TRUNCATE jobs, idempotency_keys, bookings, departures, journeys, experiences, destinations, addons"))
 
-        def upsert(model, rows, update=True):
+        def upsert(model, rows, update=True, where=None):
             if rows:
                 stmt = insert(model).values(rows)
                 pk = [c.name for c in model.__table__.primary_key]
                 changes = {k: stmt.excluded[k] for k in rows[0] if k not in pk}
-                s.execute(stmt.on_conflict_do_update(index_elements=pk, set_=changes) if update
+                s.execute(stmt.on_conflict_do_update(index_elements=pk, set_=changes, where=where) if update
                           else stmt.on_conflict_do_nothing())
             counts[model.__tablename__] = len(rows)
 
@@ -61,7 +61,7 @@ def seed(reset: bool = False) -> dict[str, int]:
                 dt = roll_forward(date.fromisoformat(d["date"]), today)
                 departures.append({"id": f"{j['slug']}-{dt.isoformat()}", "journey_slug": j["slug"], "date": dt,
                                    "seats_total": d["seats_total"], "seats_left": d["seats_left"]})
-        upsert(Journey, journeys)
+        upsert(Journey, journeys, where=Journey.edited_at.is_(None))  # keep what an admin changed
         upsert(Departure, departures, update=False)  # never overwrite live seat counts
     clear_catalog()
     return counts

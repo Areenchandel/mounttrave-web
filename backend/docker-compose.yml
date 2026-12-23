@@ -2,7 +2,9 @@
 #   docker compose up --build            -> API on http://localhost:8000/api/v1/docs
 #   QUEUE_BACKEND=postgres docker compose up --build   -> same app on the free-tier queue backend
 #   REDIS_URL= docker compose up -d                    -> same app without the cache
+#   docker compose exec api python -m app.make_admin you@example.com   -> make a registered account an admin
 #   docker compose run --rm k6 run browse.js  -> load test, see ../loadtest/README.md
+#   docker compose run --rm benchmark         -> index before/after, see ../docs/indexing.md
 name: mounttrave
 
 x-app: &app
@@ -18,6 +20,10 @@ x-app: &app
     AWS_ACCESS_KEY_ID: test
     AWS_SECRET_ACCESS_KEY: test
     ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    # Public example, for this computer only: the API refuses it when ENVIRONMENT is anything but "local".
+    JWT_SECRET: ${JWT_SECRET:-local-development-only-never-use-this-on-a-server}
+    RATE_LIMIT_AUTH_PER_MIN: ${RATE_LIMIT_AUTH_PER_MIN:-5}
+    RATE_LIMIT_BOOKINGS_PER_MIN: ${RATE_LIMIT_BOOKINGS_PER_MIN:-20}   # 0 = no limit (for load tests)
     CONFIRM_DELAY_S: ${CONFIRM_DELAY_S:-2}
     WORKER_FAILURE_RATE: ${WORKER_FAILURE_RATE:-0}
     ENVIRONMENT: local
@@ -100,6 +106,18 @@ services:
       migrate: { condition: service_completed_successfully }
       sqs-init: { condition: service_completed_successfully }
     restart: unless-stopped
+
+  benchmark:
+    # Makes, measures and drops its own database. Started only by `docker compose run`.
+    <<: *app
+    profiles: [benchmark]
+    command: ["python", "scripts/index_benchmark.py"]
+    environment:
+      <<: *app-env
+      PYTHONPATH: .
+    volumes: ["./scripts:/srv/scripts:ro"]
+    depends_on:
+      db: { condition: service_healthy }
 
   k6:
     # Load generator, started only by `docker compose run`.

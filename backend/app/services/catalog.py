@@ -1,9 +1,11 @@
 from datetime import date, datetime, timezone
+from typing import get_args
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Addon, Departure, Destination, Experience, Journey
+from app.schemas import Difficulty
 
 SORTS = {
     "rating": (Journey.rating.desc(), Journey.reviews.desc()),
@@ -81,13 +83,12 @@ def list_experiences(db: Session) -> list[Experience]:
     return list(db.scalars(select(Experience).order_by(Experience.position, Experience.slug)))
 
 
-def search_journeys(
-    db: Session, *, destination: str | None = None, difficulty: str | None = None, month: int | None = None,
+def search_statement(
+    today: date, *, destination: str | None = None, difficulty: str | None = None, month: int | None = None,
     guests: int | None = None, max_price: int | None = None, max_days: int | None = None, q: str | None = None,
     sort: str = "rating", region: str | None = None, season: str | None = None, min_price: int | None = None,
     on_foot: bool = False,
-) -> dict:
-    today = date.today()
+) -> Select[tuple[Journey]]:
     stmt = select(Journey).join(Journey.destination)
     if on_foot:
         stmt = stmt.where(Journey.kind != "Road journey")
@@ -100,7 +101,8 @@ def search_journeys(
     if destination:
         stmt = stmt.where(Journey.destination_slug == destination)
     if difficulty:
-        stmt = stmt.where(Journey.difficulty.contains(difficulty, autoescape=True))  # "Easy" also finds "Easy–Moderate"
+        # "Easy" also finds "Easy–Moderate". Exact values, because an index can't help with LIKE '%Easy%'.
+        stmt = stmt.where(Journey.difficulty.in_([d for d in get_args(Difficulty) if difficulty in d]))
     if max_price:
         stmt = stmt.where(Journey.price <= max_price)
     if max_days:
@@ -117,7 +119,12 @@ def search_journeys(
         if guests:
             dep = dep.where(Departure.seats_left >= guests)
         stmt = stmt.where(dep.exists())
-    stmt = stmt.order_by(*SORTS.get(sort, SORTS["rating"]), Journey.slug)
+    return stmt.order_by(*SORTS.get(sort, SORTS["rating"]), Journey.slug)
+
+
+def search_journeys(db: Session, *, guests: int | None = None, **filters) -> dict:
+    today = date.today()
+    stmt = search_statement(today, guests=guests, **filters)
     items = [journey_summary(j, today, guests or 1) for j in db.scalars(stmt).unique()]
     return {"items": items, "total": len(items)}
 

@@ -8,3 +8,5 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 email-validator>=2.2,<3
 boto3==1.45.5
+PyJWT==2.15.1
+argon2-cffi==25.1.0

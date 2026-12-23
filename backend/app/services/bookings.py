@@ -8,23 +8,26 @@
   idempotency_keys is the final guard.
 * Events: with a transactional queue (postgres) the event is written in the same transaction;
   otherwise it is published right after commit and the worker's reconciler covers a lost publish.
+* Accounts: a booking made while signed in belongs to that user, and only they or an admin can see or cancel
+  it. Guest bookings have no owner and work as before.
 * Cache: cleared right after the commit whenever seats change. It is never read here.
 """
 import hashlib
 import json
 import logging
 import secrets
+import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, lazyload
+from sqlalchemy.orm import Session, joinedload, lazyload, load_only
 
 from app.cache import clear_catalog
 from app.config import get_settings
 from app.messaging import BOOKING_CREATED, MessageQueue
-from app.models import Addon, Booking, Departure, IdempotencyKey
+from app.models import Addon, Booking, Departure, IdempotencyKey, Journey, User
 from app.schemas import BookingCreate
 
 log = logging.getLogger(__name__)
@@ -47,10 +50,12 @@ def new_booking_id() -> str:
     return "MT-" + "".join(secrets.choice(_ALPHABET) for _ in range(8))
 
 
-def request_hash(body: BookingCreate) -> str:
+def request_hash(body: BookingCreate, user_id: uuid.UUID | None = None) -> str:
     data = body.model_dump(mode="json")
     if not data["addons"]:
         del data["addons"]  # same hash as before add-ons existed, so retries survive the deploy
+    if user_id is not None:
+        data["user_id"] = str(user_id)  # another account reusing the key is refused, not shown this booking
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
@@ -89,8 +94,9 @@ def _replay(db: Session, key: str, req_hash: str) -> Booking | None:
     return db.get(Booking, row.booking_id)
 
 
-def create_booking(db: Session, queue: MessageQueue, body: BookingCreate, key: str) -> CreateResult:
-    req_hash = request_hash(body)
+def create_booking(db: Session, queue: MessageQueue, body: BookingCreate, key: str,
+                   user_id: uuid.UUID | None = None) -> CreateResult:
+    req_hash = request_hash(body, user_id)
     if (existing := _replay(db, key, req_hash)) is not None:
         return CreateResult(existing, replayed=True)
 
@@ -121,7 +127,7 @@ def create_booking(db: Session, queue: MessageQueue, body: BookingCreate, key: s
         subtotal, tax, total = price(dep.journey.price, body.guests, settings.tax_rate_bp,
                                      sum(a["amount"] for a in addons))
         booking = Booking(
-            id=new_booking_id(), journey_slug=body.journey_slug, departure_id=dep.id, guests=body.guests,
+            id=new_booking_id(), user_id=user_id, journey_slug=body.journey_slug, departure_id=dep.id, guests=body.guests,
             lead_name=body.lead_name, email=body.email, phone=body.phone, addons=addons,
             subtotal=subtotal, tax=tax, total=total, currency=dep.journey.currency, status="PENDING",
         )
@@ -157,13 +163,34 @@ def _lock_booking(booking_id: str):
     return select(Booking).options(lazyload("*")).where(Booking.id == booking_id).with_for_update()
 
 
-def get_booking(db: Session, booking_id: str) -> Booking | None:
-    return db.get(Booking, booking_id)
+def _may_manage(booking: Booking, user: User | None) -> bool:
+    return user is not None and (user.role == "ADMIN" or booking.user_id == user.id)
 
 
-def cancel_booking(db: Session, booking_id: str, email: str) -> Booking:
+def get_booking(db: Session, booking_id: str, user: User | None = None) -> Booking | None:
+    """A guest booking opens for anyone who has its random id, as before. An owned one only for owner and admins."""
+    booking = db.get(Booking, booking_id)
+    if booking is None or (booking.user_id is not None and not _may_manage(booking, user)):
+        return None
+    return booking
+
+
+def history_statement(user_id: uuid.UUID, limit: int, offset: int) -> Select[tuple[Booking]]:
+    return (select(Booking).where(Booking.user_id == user_id)
+            .options(joinedload(Booking.journey).options(load_only(Journey.name), lazyload("*")),
+                     joinedload(Booking.departure))
+            .order_by(Booking.created_at.desc(), Booking.id).limit(limit).offset(offset))
+
+
+def list_bookings(db: Session, user_id: uuid.UUID, limit: int, offset: int) -> dict:
+    total = db.scalar(select(func.count()).select_from(Booking).where(Booking.user_id == user_id))
+    return {"items": [to_out(b) for b in db.scalars(history_statement(user_id, limit, offset))], "total": total}
+
+
+def cancel_booking(db: Session, booking_id: str, email: str | None = None, user: User | None = None) -> Booking:
     booking = db.scalars(_lock_booking(booking_id)).one_or_none()
-    if booking is None or booking.email != email.lower():
+    guest_ok = booking is not None and booking.user_id is None and email and booking.email == email.lower()
+    if booking is None or not (guest_ok or _may_manage(booking, user)):
         db.rollback()
         raise BookingError(404, "Booking not found")
     if booking.status == "CANCELLED":

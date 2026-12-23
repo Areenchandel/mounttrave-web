@@ -110,6 +110,12 @@ class Cache:
         return True
 
 
+def connect(url: str) -> Redis:
+    """Short timeouts: a slow Redis must never be worse than no Redis. One retry replaces a connection the
+    server closed while it was idle. Raises ValueError for an address that isn't redis:// or rediss://."""
+    return Redis.from_url(url, socket_connect_timeout=1, socket_timeout=0.5, retry=Retry(NoBackoff(), 1))
+
+
 _cache: Cache | None = None
 _ready = False
 
@@ -119,12 +125,8 @@ def get_cache() -> Cache | None:
     if not _ready:
         s = get_settings()
         if s.redis_url:
-            # Short timeouts: a slow cache must never be worse than no cache. One retry replaces a
-            # connection the server closed while it was idle.
             try:
-                client = Redis.from_url(s.redis_url, socket_connect_timeout=1, socket_timeout=0.5,
-                                        retry=Retry(NoBackoff(), 1))
-                _cache = Cache(client, s.cache_ttl_s, s.git_commit or "")
+                _cache = Cache(connect(s.redis_url), s.cache_ttl_s, s.git_commit or "")
             except ValueError:   # e.g. the https:// REST address was pasted; don't log it, it holds the password
                 log.error("REDIS_URL is not a redis:// or rediss:// address, running without a cache")
         _ready = True
