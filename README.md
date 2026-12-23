@@ -114,6 +114,10 @@ incidents come from UptimeRobot through `app/api/uptime/route.ts`, so they still
 The 5-minute check also keeps the Render service awake: about 744 of its 750 free hours in a 31-day month, so don't run a
 second always-on free service in the same Render workspace. Without a key the page says that no history is connected.
 
+### Architecture page (`/architecture`)
+How a booking, a release and a rollback work, what runs where, and the cost. All text and numbers are in `lib/architecture.ts`:
+add a row there when a part is added, and only list what is built and measured.
+
 ## Repo layout
 ```
 /            Next.js site (Vercel)
