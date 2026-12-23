@@ -8,6 +8,7 @@
 | Vercel Hobby | Website | Personal projects only | Pages are built in advance. Photos come straight from Unsplash |
 | Render free | API and worker | 750 hours a month | One service needs at most 744, so the worker shares the API's container |
 | Neon free | PostgreSQL | 100 compute hours a month, about 400 hours at the smallest size | The worker stops asking for jobs after two quiet minutes, so the database can sleep |
+| Upstash free | Redis cache | 500,000 commands a month | A cached answer needs one command. Over the limit, the API uses PostgreSQL |
 | GitHub | Pipeline, images | Free for public repositories | Code and images are public |
 | UptimeRobot free | Outside checks | One check every 5 minutes | Also keeps the API awake |
 

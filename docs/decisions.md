@@ -59,7 +59,7 @@ Each decision says what the problem was, what was chosen, what it costs, and whe
 - **Decision:** finished answers are kept in Redis and cleared after each booking. Seats are always decided in Postgres. Without Redis the API still works, only slower.
 - **Measured in a cloud sandbox, not on the live site:** on a container of Render's free size, about 5 requests a second before, 8 to 10 after ([load tests](../loadtest/README.md)).
 - **What it costs:** one more part that can fail, and clearing it at the right moment is the hard part.
-- **State:** the code is merged. It is off wherever `REDIS_URL` is not set; the `cache` block of
+- **State:** live since 23 December 2026, on Upstash's free plan. It is off wherever `REDIS_URL` is not set; the `cache` block of
   [`/api/v1/status`](https://mounttrave-api.onrender.com/api/v1/status) shows what the live API is doing.
 
 ## 9. Terraform for the AWS queue, run against LocalStack only
