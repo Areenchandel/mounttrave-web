@@ -41,7 +41,7 @@ The ports are open on this PC only (`127.0.0.1`).
 | `rollouts/` | Argo Rollouts controller | **Argo Rollouts** releases step by step and rolls back |
 | `traefik/` | Ingress | **Traefik** splits the traffic and counts errors and latency per version |
 | `monitoring/` | Prometheus, SLO alert rule, Grafana dashboard | **Prometheus** stores the metrics, **Grafana** draws them |
-| `terraform/` | Later: SQS queue, DLQ and IAM on LocalStack | |
+| `terraform/` | Not part of the Kubernetes lab: SQS queue, DLQ and IAM roles on LocalStack ([README](terraform/README.md)) | **Terraform** creates cloud resources from code |
 
 ## Design decisions
 - **A separate `lab` branch.** ArgoCD follows `lab`, not `main`, so practising releases never redeploys the live site

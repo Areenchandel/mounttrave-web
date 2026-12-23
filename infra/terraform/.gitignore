@@ -1,0 +1,3 @@
+.terraform/
+# State describes one computer's LocalStack. With a real AWS account it belongs in S3, never in Git.
+terraform.tfstate*
