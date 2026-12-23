@@ -89,6 +89,7 @@ jobs:
           version: ${{ env.TRIVY_VERSION }}
           scan-type: fs
           scanners: vuln,secret,misconfig
+          skip-files: "infra/**/upstream-*.yaml" # copies of official manifests, not ours to change
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"

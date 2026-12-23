@@ -54,3 +54,5 @@ The ports are open on this PC only (`127.0.0.1`).
 - **No traffic means no release.** With no metrics the result is "inconclusive" and the release stops, instead of passing unseen.
 - **An automatic rollback does not change Git.** After it, ArgoCD shows `Degraded`: Git still asks for the bad version. `rollback` reverts that commit.
 - **Small on purpose:** one node, no Prometheus operator, no SSO, 6 h of metrics, and the Postgres queue instead of LocalStack.
+- **Official manifests are copied into the repo** (`upstream-*.yaml`, unchanged). ArgoCD rebuilds every app on each commit, and downloading
+  them again each time failed on a slow connection.

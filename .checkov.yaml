@@ -1,3 +1,6 @@
+# Copies of the official manifests (ArgoCD, Argo Rollouts, Traefik), not ours to change.
+skip-path:
+  - /upstream-.*\.yaml$
 # Checks that are switched off on purpose. Everything else still applies.
 skip-check:
   - CKV_K8S_11 # CPU limits: they slow pods down even when the CPU is idle. Memory limits are set.
