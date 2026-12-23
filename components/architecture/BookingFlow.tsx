@@ -7,7 +7,7 @@ import { BOOKING, type Part, type Route } from "@/lib/architecture";
 const BOXES: Record<Part, { x: number; y: number; w: number; h: number; name: string; note?: string }> = {
   browser: { x: 130, y: 8, w: 200, h: 54, name: "Browser" },
   vercel: { x: 8, y: 128, w: 150, h: 56, name: "Vercel", note: "Next.js site" },
-  redis: { x: 8, y: 196, w: 150, h: 56, name: "Redis", note: "catalogue cache" },
+  redis: { x: 8, y: 196, w: 150, h: 56, name: "Redis", note: "cache and limits" },
   api: { x: 196, y: 166, w: 112, h: 70, name: "API", note: "FastAPI" },
   worker: { x: 326, y: 166, w: 112, h: 70, name: "Worker", note: "Python" },
   departures: { x: 22, y: 352, w: 132, h: 78, name: "departures", note: "seats left" },

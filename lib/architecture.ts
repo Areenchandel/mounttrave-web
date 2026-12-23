@@ -17,8 +17,8 @@ export const BOOKING: BookingStep[] = [
     text: "Vercel serves the site with a copy of the trek catalogue inside it, so the page never waits for the API. The live catalogue then replaces it. The API takes that from Redis, and asks PostgreSQL only when Redis has no copy.",
   },
   {
-    title: "The booking is sent", parts: ["browser", "api"], routes: ["call"],
-    text: "The browser sends the trip, the date and the number of guests, plus a unique Idempotency-Key. It doesn't decide the price: the API works that out from the database.",
+    title: "The booking is sent", parts: ["browser", "api", "redis"], routes: ["call", "cache"],
+    text: "The browser sends the trip, the date and the number of guests, plus a unique Idempotency-Key. The API checks in Redis that this visitor hasn't sent more than 20 in the last minute, and works out the price itself.",
   },
   {
     title: "Three writes, saved together", parts: ["api", "departures", "bookings", "jobs"], routes: ["seats", "book", "enqueue"], booking: "PENDING",
@@ -26,32 +26,37 @@ export const BOOKING: BookingStep[] = [
   },
   {
     title: "The guest gets an answer", parts: ["browser", "api", "redis"], routes: ["cache", "reply"], booking: "PENDING",
-    text: "The API clears the cached trek lists, so the new seat count shows, and replies without waiting for the slow work. The browser then asks for the booking's status every 1.5 seconds.",
+    text: "The API replies without waiting for the slow work. It also clears the cached trek lists and sends the new seat count to every open page, over a WebSocket.",
   },
   {
     title: "The worker takes the job", parts: ["worker", "jobs"], routes: ["claim"], booking: "PENDING",
     text: "Saving the job wakes the worker. It claims the job with FOR UPDATE SKIP LOCKED, so two workers could never take the same one. A two-second pause stands in for sending the itinerary.",
   },
   {
-    title: "The booking is confirmed", parts: ["worker", "bookings"], routes: ["confirm"], booking: "CONFIRMED",
-    text: "The worker marks the booking CONFIRMED and deletes the job. The next time the browser asks, the guest sees it.",
+    title: "The booking is confirmed", parts: ["worker", "bookings", "api", "browser"], routes: ["confirm", "reply"], booking: "CONFIRMED",
+    text: "The worker marks the booking CONFIRMED and deletes the job. The news goes out over the same open connection, so the guest's page changes by itself.",
   },
 ];
+
+/** One check with two browsers on the live site, 23 Dec 2026. */
+export const LIVE_CHECK = "Live updates also go through Redis Pub/Sub, so they would reach visitors connected to a second API container. In one check on the live site with two browsers, the second one showed the new seat count 1.2 seconds after the click. The booking was confirmed after 3.5 seconds.";
 
 export const FAILURES = [
   { when: "Two people want the last seat", then: "The first request locks the departure row. The second waits, then reads zero seats and gets a clear “sold out”. In a load test, not on the live site, 60 buyers went for 15 seats: 15 got them and 45 were told “sold out”." },
   { when: "The same booking is sent twice", then: "Both requests carry the same Idempotency-Key, so the second one gets the first booking back. Nobody is booked twice." },
   { when: "The worker crashes halfway", then: "Its claim on the job runs out after 30 seconds and the job is picked up again. A job that fails five times is set aside for a person to look at." },
   { when: "The API is asleep", then: "The site still shows its catalogue. A booking is retried for about 50 seconds with the same key. One wake-up took over three minutes, which is longer than that, so a check every 5 minutes now keeps the API awake." },
+  { when: "The live connection drops", then: "The page goes back to asking: every 1.5 seconds for a booking's status and every 15 for seats. It reconnects by itself and loads the lists again, in case it missed something." },
+  { when: "Two seat updates arrive in the wrong order", then: "Every seat change raises a version number while the departure is locked. The page ignores an update older than the one it already has." },
 ];
 
 /* ---------------- a release ---------------- */
 
 export const PIPELINE = [
   { title: "Pull request", time: null, text: "The main branch accepts changes only this way." },
-  { title: "Four checks at once", time: "42 s", text: "Types and build. API tests on a real PostgreSQL and Redis. Trivy and Checkov scans. Terraform tests." },
-  { title: "Docker images", time: "3 min 35 s", text: "Both images are built, started and scanned. The API image has to take a booking all the way to CONFIRMED." },
-  { title: "“CI passed”", time: "4 min 28 s in all", text: "One check stands for everything above. If it isn't green, GitHub refuses the merge." },
+  { title: "Four checks at once", time: "1 min 6 s", text: "Types and build. API tests on a real PostgreSQL and Redis. Trivy and Checkov scans. Terraform tests." },
+  { title: "Docker images", time: "3 min 53 s", text: "Both images are built, started and scanned. The API image has to confirm a real booking and block too many sign-ins." },
+  { title: "“CI passed”", time: "5 min 8 s in all", text: "One check stands for everything above. If it isn't green, GitHub refuses the merge." },
   { title: "Live", time: null, text: "The same pipeline runs again on main. Vercel and Render are set to wait for its result before they deploy." },
 ];
 
@@ -71,10 +76,26 @@ export const CAPACITY = [
 ];
 
 export const CACHE_NOTES = [
-  { what: "A booking never trusts the cache", why: "Redis is only for showing treks. Bookings and the seat counts on the booking screen go straight to PostgreSQL." },
-  { what: "If Redis stops, the site doesn't", why: "Every request goes to PostgreSQL instead, only slower. Tests cover this, and the case where clearing the cache fails." },
+  { what: "A booking never trusts the cache", why: "The cached lists are only for showing treks. Bookings and the seat counts on the booking screen go straight to PostgreSQL." },
+  { what: "If Redis stops, the site doesn't", why: "Lists come from PostgreSQL, only slower. The API counts rate limits in its own memory and still sends live updates itself." },
   { what: "What one visitor notices", why: "Very little. On the live site most of the wait is network distance. The gain is how many visitors the small server can handle at once." },
 ];
+
+/* ---------------- accounts and limits: backend/README.md ---------------- */
+
+export const ACCOUNTS = [
+  { what: "Passwords", why: "Stored only as Argon2id hashes, which are slow to guess on purpose. Two at a time are checked, so a rush of sign-ins can't use up the small server's memory." },
+  { what: "Sessions", why: "An access token lasts 15 minutes. A refresh token gets the next one and works once. If a used one comes back, it was copied, and the session ends." },
+  { what: "Roles", why: "A user sees only their own bookings. An admin can add treks and dates and change seats. The role is read from the database each time, so removing it works at once." },
+  { what: "Rate limits", why: "Each visitor gets 5 account requests and 20 booking requests in any 60 seconds. After that the API answers 429 and says how long to wait." },
+  { what: "Guests", why: "Booking works without an account, as before. The website has no sign-in screens yet, so for now accounts exist only in the API." },
+  { what: "Weak spot", why: "People who share one internet address, such as a college network, also share its limits." },
+];
+
+/* ---------------- indexes: docs/indexing.md ---------------- */
+
+export const INDEXES =
+  "A new index lets PostgreSQL jump straight to one user's bookings instead of reading all of them. With 500,000 made-up bookings on a test machine, that list went from 75 ms to 0.3 ms. The live site is far too small to notice. Filtering by season alone got no faster: half of all treks match, so reading the whole table is the right choice.";
 
 /* ---------------- Terraform: infra/terraform/README.md ---------------- */
 
@@ -104,7 +125,7 @@ export const COSTS = [
   { name: "Vercel", job: "Website", limit: "Hobby plan, for personal projects", fit: "The pages are pre-built, and photos come straight from Unsplash." },
   { name: "Render", job: "API and worker", limit: "750 hours a month", fit: "One service running non-stop needs 744 at most. That is why the worker shares the API's container." },
   { name: "Neon", job: "PostgreSQL", limit: "100 compute hours a month", fit: "After two quiet minutes the worker stops asking for jobs, so the database can sleep." },
-  { name: "Upstash", job: "Redis cache", limit: "500,000 commands a month", fit: "A page answered from the cache needs one command. Over the limit, the API goes back to PostgreSQL." },
+  { name: "Upstash", job: "Redis: cache, limits, live updates", limit: "500,000 commands a month", fit: "A page answered from the cache needs one command. Over the limit, the API carries on without Redis." },
   { name: "GitHub", job: "Pipeline and images", limit: "Free for public repositories", fit: "The code and both images are public." },
   { name: "UptimeRobot", job: "Outside checks", limit: "One check every 5 minutes", fit: "The same checks keep the API from falling asleep." },
 ];
