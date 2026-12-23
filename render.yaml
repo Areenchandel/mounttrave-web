@@ -9,6 +9,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
+    autoDeployTrigger: checksPass # deploy main only after "CI passed"; same setting in the dashboard for a hand-made service
     envVars:
       - key: DATABASE_URL
         sync: false               # Neon connection string (postgres://...?sslmode=require)

@@ -81,6 +81,19 @@ Trek photos are Unsplash URLs in `backend/app/seed_data.json`; the hero and clos
 Swap the URLs for your own S3/CloudFront photography when ready. If an image fails to load, a toned contour
 panel is shown instead of a broken image.
 
+## CI/CD
+`.github/workflows/ci.yml` runs on every pull request and on `main`: type check and build, ruff and pytest (real Postgres),
+Trivy and Checkov code scans, then both Docker images are built, smoke-tested (the API test takes a booking through SQS to
+`CONFIRMED`) and scanned. A HIGH or CRITICAL finding that already has a fix fails the build; those without a fix are listed in the run summary.
+`CI passed` is the one check that stands for the whole pipeline.
+
+On `main` the tested images are pushed to GHCR. Pin the commit tag, which is never reused by another commit:
+```
+ghcr.io/areenchandel/mounttrave-api:sha-<commit>   # API, worker and migrate job
+ghcr.io/areenchandel/mounttrave-web:sha-<commit>   # static site on the in-browser sample data
+```
+Smoke tests also run locally: `docker build -t mounttrave-api:local backend && bash .github/scripts/smoke-api.sh`.
+
 ## Deploy
 - **Vercel (production, free):** import the repo, root directory = repo root, framework Next.js. Set
   `NEXT_PUBLIC_API_URL=https://<your-api>.onrender.com/api/v1` and `NEXT_PUBLIC_USE_MOCK=false`. Nothing reads the local file system.

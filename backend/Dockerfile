@@ -3,11 +3,12 @@ FROM python:3.13-slim AS build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
 COPY requirements.txt .
-RUN python -m venv /venv && /venv/bin/pip install -r requirements.txt
+RUN python -m venv --without-pip /venv && pip --python /venv/bin/python install -r requirements.txt
 
 FROM python:3.13-slim
 ENV PATH=/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000
-RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin app
+# Nothing installs packages at runtime, so pip (and the old libraries bundled inside it) is left out.
+RUN pip uninstall -y pip && useradd --uid 10001 --create-home --shell /usr/sbin/nologin app
 WORKDIR /srv
 COPY --from=build /venv /venv
 COPY --chown=app:app alembic.ini ./
