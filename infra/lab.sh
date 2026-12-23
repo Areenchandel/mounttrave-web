@@ -139,7 +139,7 @@ wait_healthy() { # until every Application runs the newest commit of the lab bra
 
 wait_api() { # Traefik can need a few seconds more to pick up its routes
   for _ in $(seq 60); do
-    if curl -fsS -o /dev/null --max-time 5 http://localhost:8000/readyz 2>/dev/null; then return; fi
+    if curl -fsS --max-time 5 http://localhost:8000/readyz >/dev/null 2>&1; then return; fi
     sleep 2
   done
   die "The API does not answer on http://localhost:8000. See: bash infra/lab.sh status"
