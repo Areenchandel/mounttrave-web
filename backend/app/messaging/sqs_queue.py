@@ -5,7 +5,7 @@ import boto3
 from botocore.config import Config
 from sqlalchemy.orm import Session
 
-from app.messaging.base import Message
+from app.messaging.base import Message, QueueStats
 
 
 class SqsQueue:
@@ -53,3 +53,8 @@ class SqsQueue:
     def ping(self) -> bool:
         self.client.get_queue_attributes(QueueUrl=self.queue_url, AttributeNames=["QueueArn"])
         return True
+
+    def stats(self) -> QueueStats:
+        names = ["ApproximateNumberOfMessages", "ApproximateNumberOfMessagesNotVisible"]
+        attrs = self.client.get_queue_attributes(QueueUrl=self.queue_url, AttributeNames=names)["Attributes"]
+        return QueueStats(waiting=sum(int(attrs.get(n, 0)) for n in names))

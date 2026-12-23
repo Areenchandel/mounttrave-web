@@ -16,6 +16,13 @@ BOOKING_CREATED = "booking.created"
 
 
 @dataclass
+class QueueStats:
+    waiting: int                          # not processed yet, including in-flight
+    dead: int | None = None               # dead-lettered; None when this backend can't tell
+    oldest_waiting_s: float | None = None  # how long the oldest due message has been waiting
+
+
+@dataclass
 class Message:
     id: str
     topic: str
@@ -38,3 +45,5 @@ class MessageQueue(Protocol):
     def retry(self, message: Message, delay_seconds: int, error: str) -> None: ...
 
     def ping(self) -> bool: ...
+
+    def stats(self) -> QueueStats: ...

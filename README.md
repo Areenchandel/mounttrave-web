@@ -91,6 +91,16 @@ The free API sleeps when idle. `lib/api.ts` pings `/healthz` on page load to wak
 catalogue if a read fails with a network error or 502/503/504, and retries a booking for about 50 s with the
 same Idempotency-Key (the API dedupes it, so a retry can't double-book).
 
+### Status page (`/status`)
+Live health comes from the API (`GET /api/v1/status`). Uptime, error budget (SLO: 99.5% over 30 days), response times and
+incidents come from UptimeRobot through `app/api/uptime/route.ts`, so they still show while the API is down.
+1. In UptimeRobot (free) create two HTTP monitors, 5-minute interval, named **MountTrave API** (`https://<your-api>.onrender.com/healthz`)
+   and **MountTrave Website**. Only monitors whose name starts with "MountTrave" are published.
+2. Create a **read-only** API key and set it in Vercel as `UPTIMEROBOT_API_KEY` (server-only), then redeploy.
+
+The 5-minute check also keeps the Render service awake: about 744 of its 750 free hours in a 31-day month, so don't run a
+second always-on free service in the same Render workspace. Without a key the page says that no history is connected.
+
 ## Repo layout
 ```
 /            Next.js site (Vercel)

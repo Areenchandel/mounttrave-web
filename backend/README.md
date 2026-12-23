@@ -55,7 +55,12 @@ Render's pre-deploy command is paid-only, so `MIGRATE_ON_START=true` runs `alemb
 
 Neon's free plan has 100 CU-hours a month, about 400 hours at the smallest size, so the database has to sleep when nobody is using it.
 The embedded worker therefore stops polling after two quiet minutes and is woken in-process when a booking commits (plus one safety poll an hour).
-Point uptime monitors at `/healthz`, which never touches the database, not `/readyz`.
+Point uptime monitors at `/healthz`, which never touches the database, not `/readyz` or `/api/v1/status`.
+
+## Status and SLO
+`GET /api/v1/status` feeds the site's `/status` page: database, queue and worker health, p50/p95 of the last 1,000 requests
+(in memory, resets on restart) and booking-to-confirmation time from existing booking rows. No metrics are written to Postgres, so it can still sleep.
+Uptime history is measured from outside by UptimeRobot; see "Status page" in the root README.
 
 ## Layout
 ```
