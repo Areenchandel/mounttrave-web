@@ -52,5 +52,5 @@ Then open the email from AWS and confirm the alarm subscription.
 - **"Your account must be verified"** from CloudFront happens to some new accounts. Open a free support case (Account and billing), then run `up` again.
 - **CloudShell went to sleep during `up`:** run it again. If it says the state is locked, wait until nothing else is running, then use the ID from the message:
   `aws s3 rm s3://mounttrave-terraform-<account number>/mounttrave.tfstate.tflock`.
-- **More settings** go into `extra_env` in `variables.tf`, then `up`.
+- **Continue with Google** needs the client id as the default of `google_client_id` in `variables.tf`, before `up`.
 - **What was tested:** Terraform against a pretend AWS (moto), except the CloudFront VPC origin, which moto does not have; and the containers with a real booking over SQS and WebSocket.

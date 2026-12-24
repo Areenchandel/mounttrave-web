@@ -20,8 +20,8 @@ variable "server_type" {
   default     = "t3.micro"
 }
 
-variable "extra_env" {
-  description = "More settings for the API and the worker, by name. Not for secrets: the values are kept in the state file."
-  type        = map(string)
-  default     = {}
+variable "google_client_id" {
+  description = "For Continue with Google, the same value as on Render and Vercel. Public, not a secret. Empty = off."
+  type        = string
+  default     = ""
 }

@@ -42,7 +42,7 @@ resource "aws_ssm_parameter" "plain" {
   for_each = merge({
     QUEUE_URL  = module.booking_queue.queue_url
     AWS_REGION = var.region
-  }, var.extra_env)
+  }, var.google_client_id == "" ? {} : { GOOGLE_CLIENT_ID = var.google_client_id })
 
   name  = "/mounttrave/env/${each.key}"
   type  = "String"
