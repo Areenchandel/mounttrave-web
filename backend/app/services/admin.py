@@ -6,9 +6,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import demo
 from app.cache import clear_catalog
 from app.live import seats_changed
-from app.models import Departure, Destination, Journey
+from app.models import Departure, Destination, Journey, User
 from app.schemas import DepartureCreate, TrekCreate, TrekUpdate
 from app.services.catalog import get_journey, journey_detail
 
@@ -79,7 +80,7 @@ def create_departure(db: Session, slug: str, body: DepartureCreate) -> Departure
     return departure
 
 
-def set_seats(db: Session, departure_id: str, seats_total: int) -> Departure:
+def set_seats(db: Session, departure_id: str, seats_total: int, user: User) -> Departure:
     """Takes the same row lock as a booking, so a sale at the same moment is never overwritten."""
     departure = db.scalars(select(Departure).where(Departure.id == departure_id).with_for_update()).one_or_none()
     if departure is None:
@@ -89,6 +90,10 @@ def set_seats(db: Session, departure_id: str, seats_total: int) -> Departure:
     if seats_total < sold:
         db.rollback()
         raise AdminError(409, f"{sold} seats are already sold, so the batch can't be smaller than that")
+    if user.is_demo and not 1 <= seats_total - sold <= demo.MAX_SEATS_LEFT:
+        db.rollback()
+        raise AdminError(403, f"The demo admin must leave 1 to {demo.MAX_SEATS_LEFT} seats free, "
+                              f"so {sold + 1} to {sold + demo.MAX_SEATS_LEFT} here")
     departure.seats_total, departure.seats_left = seats_total, seats_total - sold
     departure.seats_version += 1
     db.commit()

@@ -1,12 +1,12 @@
 """Who is asking? Shared by every route that cares.
 
-OptionalUser   the signed-in user, or None for a guest. A bad or expired token is a 401, never "guest".
-CurrentUser    401 without a valid token.
+CurrentUser    the signed-in user. 401 without a valid token.
 AdminUser      401 without a valid token, 403 for a normal user.
+full_admin     as AdminUser, and 403 for the public demo admin.
 """
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -28,24 +28,14 @@ def auth_ready() -> None:
         raise HTTPException(503, "Sign-in is not set up on this server")
 
 
-def optional_user(request: Request, db: DB,
-                  credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]) -> User | None:
-    if "authorization" not in request.headers:
-        return None
+def current_user(db: DB, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]) -> User:
     auth_ready()
-    user_id = read_access_token(credentials.credentials) if credentials else None
+    if credentials is None:
+        raise _unauthorized("Please log in")
+    user_id = read_access_token(credentials.credentials)
     user = db.get(User, user_id) if user_id else None
     if user is None:
-        raise _unauthorized("Your session has ended. Please sign in again")
-    return user
-
-
-OptionalUser = Annotated[User | None, Depends(optional_user)]
-
-
-def current_user(user: OptionalUser) -> User:
-    if user is None:
-        raise _unauthorized("Please sign in")
+        raise _unauthorized("Your session has ended. Please log in again")
     return user
 
 
@@ -59,3 +49,8 @@ def admin_user(user: CurrentUser) -> User:
 
 
 AdminUser = Annotated[User, Depends(admin_user)]
+
+
+def full_admin(user: AdminUser) -> None:
+    if user.is_demo:
+        raise HTTPException(403, "The demo admin can only change seats")

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import RefreshToken, User
+from app.schemas import UserOut
 from app.security import (
     hash_password, hash_refresh_token, needs_rehash, new_access_token, new_refresh_token, verify_password,
 )
@@ -29,7 +30,7 @@ def _issue(db: Session, user: User, family_id: uuid.UUID, expires_at: datetime) 
     db.add(RefreshToken(user_id=user.id, family_id=family_id, token_hash=token_hash, expires_at=expires_at))
     access, seconds = new_access_token(user.id)
     return {"access_token": access, "refresh_token": refresh, "expires_in": seconds,
-            "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role}}
+            "user": UserOut.model_validate(user)}
 
 
 def _new_session(db: Session, user: User) -> dict:
@@ -60,7 +61,7 @@ def login(db: Session, email: str, password: str) -> dict:
     if not verify_password(password, row.password_hash if row else None):
         log.info("login refused")
         raise AuthError(401, "Wrong email or password")   # the same answer for both, on purpose
-    if needs_rehash(row.password_hash):
+    if needs_rehash(password, row.password_hash):
         db.execute(update(User).where(User.id == row.id).values(password_hash=hash_password(password)))
     user = db.get(User, row.id)
     if user is None:   # deleted while the password was being checked

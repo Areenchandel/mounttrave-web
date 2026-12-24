@@ -29,14 +29,17 @@ export function setup() {
   const options = list().json().items.flatMap((j) => j.departures.map((d) => ({ slug: j.slug, id: d.id })))
     .map((d) => ({ ...d, seats: live(d.slug, d.id) })).filter((d) => d.seats > 0 && d.seats <= 60 - EXTRA);
   if (!options.length) throw new Error("Every departure is sold out. Reset the demo data first (see the top of this file).");
-  return options.sort((a, b) => b.seats - a.seats)[0];
+  const account = { name: "Load Test", email: `k6-${Date.now()}@example.com`, password: `k6-${Math.random()}-only-for-this-run` };
+  const res = http.post(`${BASE}/auth/register`, JSON.stringify(account), { headers: { "Content-Type": "application/json" } });
+  if (res.status !== 201) throw new Error(`No test account: ${res.status} ${res.body}`);
+  return { ...options.sort((a, b) => b.seats - a.seats)[0], token: res.json().access_token };
 }
 
 export function buy(dep) {
   const key = `k6-${Date.now()}-${exec.scenario.iterationInTest}-${Math.random()}`;
   const res = http.post(`${BASE}/bookings`, JSON.stringify({
     journey_slug: dep.slug, departure_id: dep.id, guests: 1, lead_name: "Load Test", email: "k6@example.com", phone: "+91 98765 43210",
-  }), { headers: { "Content-Type": "application/json", "Idempotency-Key": key } });
+  }), { headers: { "Content-Type": "application/json", "Idempotency-Key": key, Authorization: `Bearer ${dep.token}` } });
   check(res, { "booked, or told it is sold out": (r) => r.status === 201 || r.status === 409 });
   (res.status === 201 ? sold : refused).add(1);
 }

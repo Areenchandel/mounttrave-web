@@ -22,7 +22,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 
+from app import security  # noqa: E402
 from app.config import get_settings  # noqa: E402
+
+security.BCRYPT_ROUNDS = 4   # the lowest, to keep the tests fast
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -53,6 +56,13 @@ def client():
     from app.main import app
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def signed_in(client, sign_up):
+    """The same client, logged in as asha@example.com."""
+    client.headers.update(sign_up("asha@example.com"))
+    return client
 
 
 @pytest.fixture

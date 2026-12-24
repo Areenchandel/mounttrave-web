@@ -16,8 +16,13 @@ API = "http://localhost:8000/api/v1"
 QUEUE = os.environ["QUEUE_URL"]
 
 
+TOKEN = None
+
+
 def call(path, body=None):
     headers = {"Content-Type": "application/json", "Idempotency-Key": str(uuid.uuid4())}
+    if TOKEN:
+        headers["Authorization"] = f"Bearer {TOKEN}"
     data = json.dumps(body).encode() if body else None
     with urllib.request.urlopen(urllib.request.Request(API + path, data, headers), timeout=10) as r:
         return json.load(r)
@@ -35,6 +40,8 @@ def wait_for(done, seconds):
 sqs = boto3.client("sqs", region_name=os.environ["AWS_REGION"], endpoint_url=os.environ["AWS_ENDPOINT_URL"])
 print("Queue:", QUEUE)
 
+account = {"name": "Terraform Test", "email": f"tf-{uuid.uuid4().hex}@example.com", "password": uuid.uuid4().hex}
+TOKEN = call("/auth/register", account)["access_token"]
 slug, departure = next((t["slug"], d["id"]) for t in call("/treks")["items"] for d in t["departures"] if d["seats_left"])
 booking = call("/bookings", {"journey_slug": slug, "departure_id": departure, "guests": 1, "lead_name": "Terraform Test",
                              "email": "test@example.com", "phone": "+91 98765 43210"})["id"]

@@ -60,17 +60,18 @@ def test_sixth_sign_in_attempt_is_refused(client, redis, limits, make):
     assert client.get("/api/auth/me").status_code == 401                   # reading is not limited
 
 
-def test_bookings_have_their_own_limit_and_polling_is_free(client, redis, limits, booking_body):
+def test_bookings_have_their_own_limit_and_polling_is_free(client, redis, limits, booking_body, sign_up):
+    me = sign_up("asha@example.com")
     limits(RateLimiter(redis))
     for _ in range(6):
         login(client)
     codes, booking = [], None
     for i in range(21):
-        r = client.post("/api/bookings", json={**booking_body, "guests": 1}, headers={"Idempotency-Key": f"limit-{i:04}"})
+        r = client.post("/api/bookings", json={**booking_body, "guests": 1}, headers={"Idempotency-Key": f"limit-{i:04}", **me})
         booking = booking or r.json()
         codes.append(r.status_code)
     assert codes == [201] * 3 + [409] * 17 + [429]   # 3 seats, then sold out, then too many requests
-    assert {client.get(f"/api/bookings/{booking['id']}").status_code for _ in range(30)} == {200}
+    assert {client.get(f"/api/bookings/{booking['id']}", headers=me).status_code for _ in range(30)} == {200}
 
 
 def test_window_slides(redis):

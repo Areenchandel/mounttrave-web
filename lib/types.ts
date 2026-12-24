@@ -142,3 +142,17 @@ export interface Booking extends Omit<BookingRequest, "addons"> {
   status: BookingStatus;
   created_at: string;
 }
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: "USER" | "ADMIN";
+  /** One of the two shared demo accounts. */
+  is_demo: boolean;
+}
+
+export interface Login {
+  access_token: string;
+  user: User;
+}

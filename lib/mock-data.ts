@@ -12,6 +12,7 @@ export const unsplash = (id: string, w = 1600) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
 
 export const PHOTOS = {
+  login: { src: unsplash("1454496522488-7a8e488e8606", 2400), alt: "Ama Dablam, a snow peak in the Himalaya" },
   hero: { src: unsplash("1506905925346-21bda4d32df4", 2400), alt: "Snow peaks rising above a sea of cloud at sunrise" },
   chadar: { src: unsplash("1519681393784-d120267933ba", 1200), alt: "Snowy mountains under a starry night sky" },
 } as const;

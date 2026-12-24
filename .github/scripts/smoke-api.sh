@@ -41,7 +41,7 @@ echo "Booking $id on $departure: CONFIRMED"
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 expect() { if [ "$2" != "$3" ]; then echo "$1: got $2, expected $3" >&2; exit 1; fi; echo "$1: $2"; }
 expect "My bookings" "$(curl -fsS "$api/api/bookings" -H "$auth" | jq -r '.items[0].id')" "$id"
-expect "Someone else's booking, not signed in" "$(code "$api/api/bookings/$id")" 404
+expect "Someone else's booking, not signed in" "$(code "$api/api/bookings/$id")" 401
 expect "Admin route as a normal user" "$(code -X PATCH "$api/api/admin/departures/$departure" -H "$auth" -H "$json" -d '{"seats_total":50}')" 403
 docker compose exec -T api python -m app.make_admin ci@example.com
 expect "Admin route as an admin" "$(code -X PATCH "$api/api/admin/departures/$departure" -H "$auth" -H "$json" -d '{"seats_total":50}')" 200

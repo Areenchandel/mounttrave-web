@@ -19,7 +19,9 @@ app/
   globals.css             design tokens + three theme blocks
 components/
   Landing.tsx             page composition, search state, data loading
-  layout/  Navbar.tsx (floating pill + theme switcher)  Footer.tsx
+  layout/  Navbar.tsx (floating pill + theme switcher)  UserMenu.tsx (Login, or the account menu)  Footer.tsx
+  auth/AuthPage.tsx       /login and /signup
+  account/                /bookings (MyBookings.tsx) and /admin (AdminPanel.tsx)
   sections/
     Hero.tsx              full-bleed photo, scrims, contour overlay
     TripSearch.tsx        multi-field search pill (where / when / guests)

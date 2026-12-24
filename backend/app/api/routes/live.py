@@ -42,7 +42,8 @@ def _status(booking_id: str, token: str | None) -> str | None:
     """The booking's status if this visitor may see it: the rule of GET /bookings/{id}."""
     with SessionLocal() as db:
         user_id = read_access_token(token) if token and get_settings().auth_ready else None
-        booking = get_booking(db, booking_id, db.get(User, user_id) if user_id else None)
+        user = db.get(User, user_id) if user_id else None
+        booking = get_booking(db, booking_id, user) if user else None
         return booking.status if booking else None
 
 

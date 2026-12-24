@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { Button } from "@/components/ui/primitives";
+import { UserMenu } from "./UserMenu";
 
 const LINKS = [
   { href: "#destinations", label: "Destinations" },
@@ -54,6 +55,7 @@ export function Navbar({ onPlan }: { onPlan: () => void }) {
         </ul>
         <div className="flex items-center gap-2">
           <div className="hidden sm:block"><ThemeSwitcher /></div>
+          <UserMenu />
           <div className="hidden sm:block"><Button onClick={onPlan} variant={solid ? "primary" : "inverse"} className="h-10">Plan a journey</Button></div>
           <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}
             className="grid h-10 w-10 place-items-center rounded-full lg:hidden">
