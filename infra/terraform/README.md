@@ -37,13 +37,13 @@ CI checks the format, validates, runs the tests, scans with Checkov and Trivy, t
 
 ## What this does and does not manage
 - **Production is not made by Terraform.** The live site runs on Vercel, Render and Neon, was set up by hand, and uses a Postgres table as its queue.
-- **It has never been applied to real AWS.** `main.tf` only accepts LocalStack addresses, uses fake keys and only allows account `000000000000`.
+- **This folder never touches real AWS.** `main.tf` only accepts LocalStack addresses, uses fake keys and only allows account `000000000000`.
 - **The roles are created and checked, not enforced.** Free LocalStack lets every call through. `permissions` asks its policy simulator instead,
   and the local containers use fake keys, not these roles.
 - **LocalStack is pinned to 4.14**, which runs without an account. Newer versions need a login token.
 
 ## Design decisions
-- **A module.** The queue design is separate from where it runs. Real AWS would need a second small `main.tf` with a normal provider block and remote state.
+- **A module.** The queue design is separate from where it runs. [`infra/aws`](../aws/README.md) uses the same module for real AWS.
 - **State stays on this computer** (`terraform.tfstate`, ignored by Git), because it describes this computer's LocalStack. A team would keep it in S3 with locking.
 - **The worker may also send.** It publishes a booking again when it has been stuck in PENDING for over a minute.
 - **The normal local backend still uses a small script** for its queues, so starting it does not need the plugin download.
