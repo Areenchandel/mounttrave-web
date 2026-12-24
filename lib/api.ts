@@ -127,7 +127,9 @@ export const DEMO = {
 };
 
 /** Logs in, or creates an account and logs in. The first step waits for a sleeping server, so the POST is sent only once. */
-async function enter(path: "login" | "register", body: { name?: string; email: string; password: string }): Promise<User> {
+async function enter(path: "login" | "register", body: { name?: string; email: string; password: string }): Promise<User>;
+async function enter(path: "google", body: { credential: string }): Promise<User>;
+async function enter(path: string, body: { name?: string; email?: string; password?: string; credential?: string }): Promise<User> {
   let user: User, token = "sample";
   if (USE_MOCK) {
     // Sample data has no accounts: every login works, and the demo admin's address gets the admin role.
@@ -213,6 +215,7 @@ export const api = {
   // Accounts
   login: (email: string, password: string) => enter("login", { email, password }),
   register: (name: string, email: string, password: string) => enter("register", { name, email, password }),
+  loginWithGoogle: (credential: string) => enter("google", { credential }),
 
   // Admin only. The API checks the role; hiding a button is not protection.
   setPrice: async (slug: string, price: number): Promise<JourneySummary> => {

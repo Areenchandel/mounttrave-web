@@ -27,5 +27,7 @@ services:
         sync: false               # Upstash rediss:// address; leave it out to run without the cache
       - key: JWT_SECRET
         generateValue: true       # signs the login tokens; for a hand-made service paste `openssl rand -hex 32`
+      - key: GOOGLE_CLIENT_ID
+        sync: false               # public id for "Continue with Google"; leave it out to run without it
       - key: ENVIRONMENT
         value: production

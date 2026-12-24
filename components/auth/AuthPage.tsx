@@ -9,13 +9,15 @@ import { Wordmark } from "@/components/layout/Navbar";
 import { Photo } from "@/components/ui/Photo";
 import { Button } from "@/components/ui/primitives";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
-import { api, ApiError, DEMO } from "@/lib/api";
+import { api, ApiError, DEMO, USE_MOCK } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { PHOTOS } from "@/lib/mock-data";
+import { GOOGLE_CLIENT_ID, GoogleButton } from "./GoogleButton";
 
 type Mode = "login" | "signup";
 type Errors = Partial<Record<"name" | "email" | "password" | "form", string>>;
 
+const withGoogle = !!GOOGLE_CLIENT_ID && !USE_MOCK;
 const MIN_PASSWORD = 10; // same rules as the API
 
 function check(mode: Mode, name: string, email: string, password: string): Errors {
@@ -89,13 +91,18 @@ export function AuthPage({ initial }: { initial: Mode }) {
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) return document.getElementById(first)?.focus();
-    setBusy(true);
+    await enter(() => (as === "signup" ? api.register(name.trim(), email.trim(), password) : api.login(email.trim(), password)), as);
+  };
+
+  const enter = async (send: () => Promise<unknown>, as?: Mode) => {
+    setBusy(true); setErrors({});
     try {
-      await (as === "signup" ? api.register(name.trim(), email.trim(), password) : api.login(email.trim(), password));
+      await send();
       // The effect above opens the next page, and the button keeps its spinner until then.
     } catch (err) {
       const { status, message } = err as ApiError;
-      setErrors(status === 409 ? { email: `${message}. Log in instead?` } : { form: message });
+      setErrors(as === "signup" && status === 409 ? { email: `${message}. Log in instead?` }
+        : { form: as === "login" && status === 401 && withGoogle ? `${message}. If you signed up with Google, use the Google button.` : message });
       setBusy(false);
     }
   };
@@ -155,6 +162,8 @@ export function AuthPage({ initial }: { initial: Mode }) {
               <p role="status" className="text-center text-sm text-muted empty:hidden">{slow ? "Waking the server up. The first visit can take a minute." : ""}</p>
             </fieldset>
           </form>
+
+          {withGoogle && <GoogleButton onCredential={(credential) => { if (!busy) void enter(() => api.loginWithGoogle(credential)); }} />}
 
           <p className="mt-6 text-center text-sm text-muted">
             {signup ? "Already have an account?" : "New to MountTrave?"}{" "}

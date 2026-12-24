@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     access_token_minutes: int = Field(1440, ge=1)   # one day, then log in again
     refresh_token_days: int = Field(14, ge=1)
 
+    # Continue with Google (app/google.py). Public, not a secret. Without it that button is off, email login works.
+    google_client_id: str | None = None
+
     # Rate limits per client address and minute (app/ratelimit.py). 0 turns a limit off.
     rate_limit_auth_per_min: int = Field(5, ge=0)
     rate_limit_bookings_per_min: int = Field(20, ge=0)
@@ -79,7 +82,7 @@ class Settings(BaseSettings):
     tax_rate_bp: int = 500  # 5.00 %, matches TAX_RATE in the frontend
 
     @field_validator("queue_backend", "queue_url", "redis_url", "aws_endpoint_url", "cors_origin_regex", "git_commit",
-                     "jwt_secret", "client_ip_header", mode="before")
+                     "jwt_secret", "google_client_id", "client_ip_header", mode="before")
     @classmethod
     def _blank_is_none(cls, v):
         return None if isinstance(v, str) and not v.strip() else v
