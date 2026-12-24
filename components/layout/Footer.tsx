@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { USE_MOCK, API_URL } from "@/lib/api";
 import { RidgeLine } from "@/components/ui/RidgeLine";
 import { Wordmark } from "./Navbar";
@@ -25,7 +26,7 @@ export function Footer() {
         ))}
       </div>
       <div className="container-x flex flex-wrap items-center justify-between gap-4 border-t border-line py-6 text-xs text-faint">
-        <span>© {new Date().getFullYear()} MountTrave. Photography from Unsplash. Journeys, prices and dates are sample data.</span>
+        <span>© {new Date().getFullYear()} MountTrave. Photography from Unsplash. Journeys, prices and dates are sample data. <Link href="/privacy" className="underline underline-offset-4 transition hover:text-ink">Privacy</Link></span>
         <span className="inline-flex items-center gap-2">
           <span className={`h-1.5 w-1.5 rounded-full ${USE_MOCK ? "bg-warning" : "bg-positive"}`} />
           {USE_MOCK ? "Sample data" : `API ${API_URL}`}
