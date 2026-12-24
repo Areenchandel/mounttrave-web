@@ -80,3 +80,13 @@ Each decision says what the problem was, what was chosen, what it costs, and whe
 - **What it costs:** open connections to look after: limits, reconnecting, and a check of the visitor's website, because CORS doesn't cover WebSockets.
 - **Measured in a cloud sandbox, not on the live site:** 200 connections took about 10 MB on a container of Render's free size.
 - **Change it when:** updates must never be lost. Redis Streams can replay what a visitor missed.
+
+## 11. On AWS, one small server instead of a cluster
+- **Problem:** the first AWS design would cost $246 a month ([cost](cost.md)). A new AWS account has $100 to $200 of credits for six months.
+- **Decision:** one EC2 server runs Nginx, the API, the worker and Redis in Docker. RDS holds the data, SQS the queue, CloudFront gives the HTTPS address.
+  That is $31 a month at list prices. All of it is made and deleted by Terraform ([infra/aws](../infra/aws/README.md)).
+- **How it stays safe without expensive parts:** no NAT gateway, because the server has its own public address, but its firewall only lets CloudFront in.
+  No SSH port and no access keys: commands go through AWS Systems Manager, and Terraform runs in the browser with AWS CloudShell.
+- **What it costs:** one server is one point of failure, and a deploy interrupts the API for a few seconds.
+- **State:** tested with a pretend AWS, not yet applied to a real account. Render and Neon keep running the live site.
+- **Change it when:** there is a budget. A load balancer and a second server would come first.

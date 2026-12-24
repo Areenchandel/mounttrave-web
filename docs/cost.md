@@ -31,6 +31,22 @@ AWS list prices for Singapore, on demand, 730 hours a month, read from the AWS p
 
 Almost half of it, $116, is the control plane and the NAT gateway. Both cost the same with no visitors at all.
 
+## The small AWS version
+[`infra/aws`](../infra/aws/README.md) runs the same backend without the cluster, the NAT gateway and the load balancer, for new-account credits.
+List prices for Mumbai, 730 hours, read from the AWS price list on 24 December 2026. Not yet deployed.
+
+| Part | Price | A month |
+|---|---|---|
+| PostgreSQL, RDS db.t4g.micro | $0.021 an hour | $15.33 |
+| Its disk, 20 GB | $0.131 per GB | $2.62 |
+| Server, EC2 t3.micro | $0.0112 an hour | $8.18 |
+| Its disk, 16 GB | $0.0912 per GB | $1.46 |
+| Public IPv4 address | $0.005 an hour | $3.65 |
+| **Total** | | **$31.24** |
+
+CloudFront, SQS, CloudWatch alarms, SNS email and Parameter Store stay inside their always-free limits at this traffic; ECR adds a few cents.
+$100 of credits last about 3 months, and $200 about 6. Stopped, only the disks are left: about $4 a month.
+
 ## What $0 gives up
 - One container in one region. If it stops, bookings stop.
 - A slow start if the API ever falls asleep ([postmortem](postmortem-api-asleep.md)).

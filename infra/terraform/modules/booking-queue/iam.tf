@@ -16,7 +16,7 @@ locals {
 }
 
 resource "aws_iam_role" "app" {
-  for_each = local.permissions
+  for_each = var.create_roles ? local.permissions : {}
 
   name = "${var.name}-${each.key}"
 
@@ -32,16 +32,16 @@ resource "aws_iam_role" "app" {
 }
 
 resource "aws_iam_role_policy" "app" {
-  for_each = local.permissions
+  for_each = aws_iam_role.app
 
   name = "booking-queue"
-  role = aws_iam_role.app[each.key].id
+  role = each.value.id
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
-      Action   = each.value
+      Action   = local.permissions[each.key]
       Resource = aws_sqs_queue.main.arn
     }]
   })

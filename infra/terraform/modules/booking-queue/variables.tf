@@ -14,3 +14,9 @@ variable "max_attempts" {
   type        = number
   default     = 5
 }
+
+variable "create_roles" {
+  description = "Make the ECS roles in iam.tf. infra/aws has one server with one role, so it turns this off."
+  type        = bool
+  default     = true
+}
