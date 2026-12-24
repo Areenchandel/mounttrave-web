@@ -39,6 +39,7 @@ Browser ◀── WebSocket /ws/treks ── API ◀── Redis Pub/Sub ── 
 | `ALLOWED_ORIGIN_REGEX` | default | default `https://mounttrave[a-z0-9-]*\.vercel\.app` (prod + previews) |
 | `WORKER_EMBEDDED` | `false` (separate worker) | `true` (one free container) |
 | `JWT_SECRET` | public example, refused outside `ENVIRONMENT=local` | 32+ random characters (`openssl rand -hex 32`). Missing = nobody can log in or book, browsing works |
+| `GOOGLE_CLIENT_ID` | empty = no Google login | public client id, the same as the website's `NEXT_PUBLIC_GOOGLE_CLIENT_ID` |
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 1440 (one day), 14 | same |
 | `RATE_LIMIT_AUTH_PER_MIN`, `RATE_LIMIT_BOOKINGS_PER_MIN` | 5, 20 | same; 0 = no limit |
 | `CLIENT_IP_HEADER` | unset | `CF-Connecting-IP` (automatic on Render); `X-Forwarded-For` behind an AWS load balancer |
@@ -83,6 +84,9 @@ database with no requests for about 30 days is deleted after warning emails; the
 
 - **Passwords:** bcrypt, 10 rounds, on two threads of its own, so a rush of logins doesn't hold up other requests.
   Accounts from before bcrypt have an Argon2 hash. It still works, and the next login replaces it.
+- **Continue with Google** (`app/google.py`): the browser sends Google's signed ID token, the API checks signature, audience and expiry, and answers with our own JWT.
+  Google users are rows in the same `users` table. When the owner of a Gmail or Workspace address logs in with Google, a password set earlier for that email stops working,
+  because nobody ever checked who set it. A token from before that can still work until it expires (one day).
 - **Access token:** a standard JWT for one day. The role is not in it but read from the database, so removing an admin works at once.
 - **Refresh token:** in the API for longer sessions; the website doesn't use it. It works once, and only its hash is stored. If a used one comes back, it was copied, and that session ends.
 - **A full admin** is never created by itself. Register, then run `docker compose exec api python -m app.make_admin you@example.com`. Render's free plan has no shell, so use
@@ -145,6 +149,7 @@ app/
   main.py               FastAPI app, CORS, request-id + JSON access log, embedded worker switch
   config.py             env settings (pydantic-settings)
   cache.py              Redis cache for the catalogue (optional)
+  google.py             checks the token from Google's button
   demo.py               the two public demo accounts and their limits
   security.py           password hashing, access and refresh tokens
   live.py               live updates: open sockets, Redis Pub/Sub

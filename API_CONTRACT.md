@@ -17,6 +17,7 @@ TrekSummary: `slug, name, destination, destination_name, kind, difficulty, days,
 |---|---|---|---|
 | POST | `/auth/register` | `{name, email, password}` (password 10-72 characters) | 201 `{access_token, refresh_token, token_type, expires_in, user{id,name,email,role,is_demo}}`; 409 email exists; 422 invalid |
 | POST | `/auth/login` | `{email, password}` | 200 same shape; 401 wrong email or password |
+| POST | `/auth/google` | `{credential}` (ID token from Google's button) | 200 same shape, creates the account the first time; 401 not valid; 409 the email has a password account and Google can't prove who owns it; 503 no `GOOGLE_CLIENT_ID` |
 | POST | `/auth/refresh` | `{refresh_token}` | 200 same shape with a new pair; the old refresh token stops working. 401 = sign in again |
 | POST | `/auth/logout` | `{refresh_token}` | 204 |
 | GET | `/auth/me` | | `{id, name, email, role, is_demo}` |

@@ -208,6 +208,11 @@ class LoginIn(BaseModel):
     password: SecretStr = Field(min_length=1, max_length=128)
 
 
+class GoogleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    credential: SecretStr = Field(min_length=20, max_length=5000)   # the ID token from Google's button
+
+
 class RefreshIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     refresh_token: SecretStr = Field(min_length=20, max_length=200)
