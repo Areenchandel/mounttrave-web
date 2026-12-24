@@ -202,9 +202,18 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mounttrave-${{ matrix.name }}"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # GHCR sometimes refuses an upload ("unknown blob"), so try three times before failing.
+          push() {
+            for wait in 10 30 0; do
+              if docker push --quiet "$1"; then return 0; fi
+              echo "::warning::Pushing $1 failed"
+              sleep "$wait"
+            done
+            return 1
+          }
           for tag in "sha-$GITHUB_SHA" main; do
             docker tag "$LOCAL" "$image:$tag"
-            docker push --quiet "$image:$tag"
+            push "$image:$tag"
           done
           echo "Published \`$image:sha-$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
 
