@@ -84,11 +84,11 @@ export const CACHE_NOTES = [
 /* ---------------- accounts and limits: backend/README.md ---------------- */
 
 export const ACCOUNTS = [
-  { what: "Passwords", why: "Stored only as Argon2id hashes, which are slow to guess on purpose. Two at a time are checked, so a rush of sign-ins can't use up the small server's memory." },
-  { what: "Sessions", why: "An access token lasts 15 minutes. A refresh token gets the next one and works once. If a used one comes back, it was copied, and the session ends." },
-  { what: "Roles", why: "A user sees only their own bookings. An admin can add treks and dates and change seats. The role is read from the database each time, so removing it works at once." },
+  { what: "Passwords", why: "Stored only as bcrypt hashes, which are slow to guess on purpose. Two at a time are checked, so a rush of logins can't hold up the small server." },
+  { what: "Sessions", why: "Logging in returns a signed token (JWT) that lasts one day. The browser sends it with every request, and the API checks the signature. No session is kept on the server." },
+  { what: "Roles", why: "Booking needs an account, and a user sees only their own bookings. An admin can add treks and dates and change seats. The role is read from the database each time, so removing it works at once." },
   { what: "Rate limits", why: "Each visitor gets 5 account requests and 20 booking requests in any 60 seconds. After that the API answers 429 and says how long to wait." },
-  { what: "Guests", why: "Booking works without an account, as before. The website has no sign-in screens yet, so for now accounts exist only in the API." },
+  { what: "Demo accounts", why: "Anyone can try both roles with one click on the login page. The demo admin can change seats but always leaves 1 to 20 free. Only the newest 3 bookings of a demo account stay active." },
   { what: "Weak spot", why: "People who share one internet address, such as a college network, also share its limits." },
 ];
 

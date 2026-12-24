@@ -42,8 +42,8 @@ function Reservation({ booking, journey, titleId, onClose }: { booking: Booking;
 }
 
 /** Slide-over with three steps: trek detail, trip cost and booking, reservation status. */
-export function BookingDrawer({ slug, guests, addons, onClose, onBooked }: {
-  slug: string | null; guests: number; addons: Addon[]; onClose: () => void; onBooked: () => void;
+export function BookingDrawer({ slug, bookNow, guests, addons, onClose, onBooked }: {
+  slug: string | null; bookNow: boolean; guests: number; addons: Addon[]; onClose: () => void; onBooked: () => void;
 }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -74,12 +74,12 @@ export function BookingDrawer({ slug, guests, addons, onClose, onBooked }: {
     if (!slug) return;
     let live = true;
     const copy = bundled.journey(slug);
-    setJourney(copy && withLiveSeats(copy)); setSeats("checking"); setError(undefined); setBooking(null); setStep("detail");
+    setJourney(copy && withLiveSeats(copy)); setSeats("checking"); setError(undefined); setBooking(null); setStep(bookNow ? "book" : "detail");
     api.getJourney(slug)
       .then((j) => { if (live) { setJourney(withLiveSeats(j)); setSeats(USE_MOCK ? "sample" : "live"); } })
       .catch((e: ApiError) => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, [slug]);
+  }, [slug, bookNow]);
 
   // Keep seat counts current while the drawer is open and the tab is visible.
   useEffect(() => {

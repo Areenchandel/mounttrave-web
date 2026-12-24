@@ -11,7 +11,7 @@ x-app: &app
   build: .
   image: mounttrave-api:local
   environment: &app-env
-    DATABASE_URL: postgresql+psycopg://mounttrave:mounttrave@db:5432/mounttrave
+    DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://mounttrave:mounttrave@db:5432/mounttrave}   # from .env, e.g. AWS RDS
     QUEUE_URL: http://localstack:4566/000000000000/booking-events
     REDIS_URL: ${REDIS_URL-redis://redis:6379/0}   # set it to nothing to turn the cache off
     QUEUE_BACKEND: ${QUEUE_BACKEND:-}          # set to "postgres" to try the free-tier queue
@@ -114,6 +114,7 @@ services:
     command: ["python", "scripts/index_benchmark.py"]
     environment:
       <<: *app-env
+      DATABASE_URL: postgresql+psycopg://mounttrave:mounttrave@db:5432/mounttrave   # always the local one
       PYTHONPATH: .
     volumes: ["./scripts:/srv/scripts:ro"]
     depends_on:

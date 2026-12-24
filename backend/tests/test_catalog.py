@@ -97,27 +97,27 @@ def test_every_journey_has_full_detail(client):
         assert d["departures"] and all(0 < x["seats_left"] <= x["seats_total"] for x in d["departures"])
 
 
-def test_availability_is_live(client, booking_body):
+def test_availability_is_live(signed_in, booking_body):
     url = "/api/v1/treks/markha-valley/availability"
-    r = client.get(url)
+    r = signed_in.get(url)
     assert r.headers["cache-control"] == "no-store" and r.json()["departures"][0]["seats_left"] == 3
-    client.post("/api/bookings", json=booking_body, headers={"Idempotency-Key": "availability-1"})
-    assert client.get(url).json()["departures"][0]["seats_left"] == 1
-    assert client.get("/api/v1/treks/nope/availability").status_code == 404
+    signed_in.post("/api/bookings", json=booking_body, headers={"Idempotency-Key": "availability-1"})
+    assert signed_in.get(url).json()["departures"][0]["seats_left"] == 1
+    assert signed_in.get("/api/v1/treks/nope/availability").status_code == 404
 
 
-def test_reseed_updates_catalogue_but_keeps_seats_and_bookings(client, booking_body):
+def test_reseed_updates_catalogue_but_keeps_seats_and_bookings(signed_in, booking_body):
     from app.db import SessionLocal
     from app.models import Departure, Journey
     from app.seed import seed
-    b = client.post("/api/v1/bookings", json=booking_body, headers={"Idempotency-Key": "reseed-key"}).json()
+    b = signed_in.post("/api/v1/bookings", json=booking_body, headers={"Idempotency-Key": "reseed-key"}).json()
     with SessionLocal.begin() as s:
         s.get(Journey, "markha-valley").name = "Old name"
     seed()
     with SessionLocal() as s:
         assert s.get(Journey, "markha-valley").name == "Markha Valley Trek"
         assert s.get(Departure, booking_body["departure_id"]).seats_left == 1
-    assert client.get(f"/api/v1/bookings/{b['id']}").status_code == 200
+    assert signed_in.get(f"/api/v1/bookings/{b['id']}").status_code == 200
 
 
 def test_bundled_frontend_catalogue_matches_seed():

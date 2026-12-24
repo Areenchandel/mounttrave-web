@@ -17,7 +17,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     api_prefix: str = "/api/v1"
 
-    # Postgres: local container, Neon or Supabase. postgres:// URLs are normalised for psycopg 3.
+    # Postgres: local container, Neon or AWS RDS. postgres:// URLs are normalised for psycopg 3, and an
+    # RDS address always gets SSL.
     database_url: str = "postgresql+psycopg://mounttrave:mounttrave@localhost:5432/mounttrave"
     db_pool_size: int = 5
 
@@ -34,9 +35,9 @@ class Settings(BaseSettings):
     cache_ttl_s: int = Field(300, ge=1)  # bookings clear the cache at once; this only covers a missed clear
 
     # Sign-in (app/security.py). Without a JWT_SECRET of 32+ characters the /auth endpoints answer 503 and
-    # everything else, guest booking included, works as before. AWS: inject it from Secrets Manager.
+    # nobody can log in or book; browsing still works.
     jwt_secret: str | None = Field(None, repr=False)
-    access_token_minutes: int = Field(15, ge=1)
+    access_token_minutes: int = Field(1440, ge=1)   # one day, then log in again
     refresh_token_days: int = Field(14, ge=1)
 
     # Rate limits per client address and minute (app/ratelimit.py). 0 turns a limit off.
@@ -88,7 +89,9 @@ class Settings(BaseSettings):
     def _normalise_db_url(cls, v: str) -> str:
         for prefix in ("postgres://", "postgresql://"):
             if v.startswith(prefix):
-                return "postgresql+psycopg://" + v[len(prefix):]
+                v = "postgresql+psycopg://" + v[len(prefix):]
+        if ".rds.amazonaws.com" in v and "sslmode=" not in v:
+            v += ("&" if "?" in v else "?") + "sslmode=require"
         return v
 
     @property

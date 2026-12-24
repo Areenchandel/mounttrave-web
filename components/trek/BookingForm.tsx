@@ -1,9 +1,11 @@
 "use client";
 
 import { Loader2, Minus, Plus } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/primitives";
 import { api, ApiError, daysLabel, fmtDate, inr, newIdempotencyKey } from "@/lib/api";
+import { useUser } from "@/lib/auth";
 import { addonAmount, quote, TAX_RATE } from "@/lib/pricing";
 import type { Addon, Booking, BookingRequest, JourneyDetail } from "@/lib/types";
 import { SeatBadge, type SeatStatus } from "./SeatBadge";
@@ -19,7 +21,11 @@ export function BookingForm({ journey, addons, seats, initialGuests, titleId, on
   const [departure, setDeparture] = useState(() => (open.find((d) => d.seats_left >= initialGuests) ?? open[0])?.id ?? "");
   const [wanted, setWanted] = useState(initialGuests);
   const [picked, setPicked] = useState<string[]>([]);
-  const [form, setForm] = useState({ lead_name: "", email: "", phone: "" });
+  const user = useUser();
+  const [typed, setTyped] = useState<{ lead_name?: string; email?: string; phone?: string }>({});
+  // The account fills in what it knows. The shared demo accounts always book with sample details (backend/app/demo.py).
+  const form = user?.is_demo ? { lead_name: "Demo Trekker", email: "demo.user@example.com", phone: "+91 90000 00000" }
+    : { lead_name: user?.name ?? "", email: user?.email ?? "", phone: "", ...typed };
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   // One key per distinct request: retrying the same booking reuses it, changing anything starts a new one.
@@ -102,19 +108,19 @@ export function BookingForm({ journey, addons, seats, initialGuests, titleId, on
           </section>
         )}
 
-        <section className="mt-6 border-t border-line px-6 pt-6">
+        {user && <section className="mt-6 border-t border-line px-6 pt-6">
           <h3 className="text-sm font-medium">Lead trekker</h3>
-          <div className="mt-3 grid gap-3">
+          {user.is_demo ? <p className="mt-3 text-sm leading-relaxed text-muted">This is a shared demo account, so the booking is made with sample contact details.</p> : <div className="mt-3 grid gap-3">
             <label className="sr-only" htmlFor="b-name">Full name</label>
-            <input id="b-name" className={input} placeholder="Full name" autoComplete="name" value={form.lead_name} onChange={(e) => setForm({ ...form, lead_name: e.target.value })} />
+            <input id="b-name" className={input} placeholder="Full name" autoComplete="name" value={form.lead_name} onChange={(e) => setTyped({ ...typed, lead_name: e.target.value })} />
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="sr-only" htmlFor="b-email">Email</label>
-              <input id="b-email" className={input} type="email" placeholder="Email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <input id="b-email" className={input} type="email" placeholder="Email" autoComplete="email" value={form.email} onChange={(e) => setTyped({ ...typed, email: e.target.value })} />
               <label className="sr-only" htmlFor="b-phone">Phone</label>
-              <input id="b-phone" className={input} type="tel" placeholder="Phone" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <input id="b-phone" className={input} type="tel" placeholder="Phone" autoComplete="tel" value={form.phone} onChange={(e) => setTyped({ ...typed, phone: e.target.value })} />
             </div>
-          </div>
-        </section>
+          </div>}
+        </section>}
       </fieldset>
 
       <section className="mt-6 border-t border-line px-6 pb-6 pt-6" aria-label="Price breakdown">
@@ -132,9 +138,14 @@ export function BookingForm({ journey, addons, seats, initialGuests, titleId, on
           <span className="text-muted">Total with GST</span>
           <span className="text-xl font-medium tabular-nums" aria-live="polite">{inr(price.total)}</span>
         </div>
-        <Button type="submit" size="lg" className="w-full" disabled={!valid || submitting}>
-          {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Reserving</> : "Reserve seats"}
-        </Button>
+        {user ? (
+          <Button type="submit" size="lg" className="w-full" disabled={!valid || submitting}>
+            {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Reserving</> : "Reserve seats"}
+          </Button>
+        ) : (
+          <Link href={`/login/?next=${encodeURIComponent(`/?book=${journey.slug}`)}`}
+            className="flex h-14 w-full items-center justify-center rounded-full bg-accent text-[15px] font-medium text-accent-ink transition hover:brightness-110">Log in to reserve</Link>
+        )}
         <p className="mt-2 text-center text-xs text-faint">No payment now. Free cancellation up to 21 days before departure.</p>
       </div>
     </form>

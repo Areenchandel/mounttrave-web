@@ -31,15 +31,15 @@ Browser ◀── WebSocket /ws/treks ── API ◀── Redis Pub/Sub ── 
 ## Configuration (all environment variables)
 | Variable | Local (compose) | Production ($0) |
 |---|---|---|
-| `DATABASE_URL` | compose Postgres | Neon/Supabase `postgres://…?sslmode=require` (normalised automatically) |
+| `DATABASE_URL` | compose Postgres | Neon `postgres://…?sslmode=require`, or AWS RDS `postgresql://user:password@….rds.amazonaws.com:5432/mounttrave` (SSL is added for RDS) |
 | `QUEUE_URL` | LocalStack SQS URL → SQS backend | `postgres` → jobs table in the same DB |
 | `REDIS_URL` | compose Redis | Upstash `rediss://…`; empty = no cache |
 | `CACHE_TTL_S` | 300 | 300 |
 | `ALLOWED_ORIGINS` | `http://localhost:3000` | extra exact origins, comma-separated |
 | `ALLOWED_ORIGIN_REGEX` | default | default `https://mounttrave[a-z0-9-]*\.vercel\.app` (prod + previews) |
 | `WORKER_EMBEDDED` | `false` (separate worker) | `true` (one free container) |
-| `JWT_SECRET` | public example, refused outside `ENVIRONMENT=local` | 32+ random characters (`openssl rand -hex 32`). Missing = `/auth` answers 503, the rest works |
-| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 15, 14 | same |
+| `JWT_SECRET` | public example, refused outside `ENVIRONMENT=local` | 32+ random characters (`openssl rand -hex 32`). Missing = nobody can log in or book, browsing works |
+| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | 1440 (one day), 14 | same |
 | `RATE_LIMIT_AUTH_PER_MIN`, `RATE_LIMIT_BOOKINGS_PER_MIN` | 5, 20 | same; 0 = no limit |
 | `CLIENT_IP_HEADER` | unset | `CF-Connecting-IP` (automatic on Render); `X-Forwarded-For` behind an AWS load balancer |
 | `WS_MAX_CONNECTIONS`, `WS_MAX_PER_CLIENT` | 200, 20 | same; open live connections per API container, and per visitor's address |
@@ -76,17 +76,18 @@ database with no requests for about 30 days is deleted after warning emails; the
 ## Accounts and roles
 | Who | May do |
 |---|---|
-| Guest | Browse, book, and see or cancel that booking with its id and email. Unchanged, so the site needs no login |
-| `USER` | Also: bookings made while signed in belong to the account. `GET /bookings` lists them, and nobody else can open them |
+| Visitor | Browse treks and prices. Booking needs a login |
+| `USER` | Also: book, and see or cancel their own bookings. Nobody else can open them |
 | `ADMIN` | Also: create and change treks, add departures, set seat counts, see and cancel any booking |
+| Demo accounts | One of each role, made by the seed, with a public password (`app/demo.py`). The demo admin can only change seats and must leave 1 to 20 free. Demo bookings carry sample contact details, and only the newest 3 stay active |
 
-- **Passwords:** Argon2id (OWASP's 19 MiB setting). In a container with Render's 0.1 CPU a login took about 0.4 s. Hashing has two threads of its own:
-  before that, 20 logins at once pushed the test container to 424 of its 512 MB; now 40 at once stay at 122 MB.
-- **Access token:** a JWT for 15 minutes. The role is not in it but read from the database, so removing an admin works at once.
-- **Refresh token:** works once, and only its hash is stored. If a used one comes back, it was copied, and that session ends. A session lasts 14 days at most.
-- **No default admin.** Register, then run `docker compose exec api python -m app.make_admin you@example.com`. Render's free plan has no shell, so use
+- **Passwords:** bcrypt, 10 rounds, on two threads of its own, so a rush of logins doesn't hold up other requests.
+  Accounts from before bcrypt have an Argon2 hash. It still works, and the next login replaces it.
+- **Access token:** a standard JWT for one day. The role is not in it but read from the database, so removing an admin works at once.
+- **Refresh token:** in the API for longer sessions; the website doesn't use it. It works once, and only its hash is stored. If a used one comes back, it was copied, and that session ends.
+- **A full admin** is never created by itself. Register, then run `docker compose exec api python -m app.make_admin you@example.com`. Render's free plan has no shell, so use
   Neon's SQL Editor there: `UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';`
-- Emails are not verified, so guest bookings with the same email are *not* added to an account: anyone could claim them.
+- Emails are not verified. Bookings from before accounts were needed have no owner, so only admins can open them.
 - The seed runs at every start. It skips treks that an admin has changed.
 
 ## Rate limits
@@ -144,6 +145,7 @@ app/
   main.py               FastAPI app, CORS, request-id + JSON access log, embedded worker switch
   config.py             env settings (pydantic-settings)
   cache.py              Redis cache for the catalogue (optional)
+  demo.py               the two public demo accounts and their limits
   security.py           password hashing, access and refresh tokens
   live.py               live updates: open sockets, Redis Pub/Sub
   ratelimit.py          sliding-window limits (Redis, or memory without it)

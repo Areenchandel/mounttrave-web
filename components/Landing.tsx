@@ -32,6 +32,7 @@ export function Landing() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [open, setOpen] = useState<string | null>(null);
   const [comparing, setComparing] = useState(false);
+  const [bookNow, setBookNow] = useState(false); // back from /login: skip the details and open the booking form
   const saved = useStoredList("mt-saved");
   const compare = useStoredList("mt-compare", MAX_COMPARE);
 
@@ -53,6 +54,13 @@ export function Landing() {
     api.getAddons().then(setAddons).catch(() => {});
   }, [loadJourneys]);
 
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("book");
+    if (!slug) return;
+    window.history.replaceState(null, "", "/");
+    setBookNow(true); setOpen(slug);
+  }, []);
+
   const shown = useMemo(() => applyFilters(journeys, filters, search, saved.list), [journeys, filters, search, saved.list]);
   const bounds = useMemo(() => priceBounds(journeys), [journeys]);
   const compared = useMemo(() => compare.list.flatMap((s) => journeys.find((j) => j.slug === s) ?? []), [compare.list, journeys]);
@@ -61,7 +69,7 @@ export function Landing() {
   const setTrip = (v: SearchValue) => { setSearch(v); setDraft(v); };
   // Searching from the hero or a destination tile starts fresh, so an old filter can't hide the results.
   const apply = (v: SearchValue) => { setTrip(v); setFilters((f) => ({ ...NO_FILTERS, sort: f.sort })); setTimeout(toJourneys, 50); };
-  const close = useCallback(() => setOpen(null), []);
+  const close = useCallback(() => { setOpen(null); setBookNow(false); }, []);
   const closeCompare = useCallback(() => setComparing(false), []);
 
   return (
@@ -85,7 +93,7 @@ export function Landing() {
       <Footer />
       {!open && !comparing && <CompareTray items={compared} onRemove={compare.toggle} onClear={compare.clear} onOpen={() => setComparing(true)} />}
       <CompareDialog open={comparing} items={compared} onClose={closeCompare} onView={(slug) => { setComparing(false); setOpen(slug); }} />
-      <BookingDrawer slug={open} guests={search.guests} addons={addons} onClose={close} onBooked={() => void loadJourneys(true)} />
+      <BookingDrawer slug={open} bookNow={bookNow} guests={search.guests} addons={addons} onClose={close} onBooked={() => void loadJourneys(true)} />
     </>
   );
 }

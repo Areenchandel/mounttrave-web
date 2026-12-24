@@ -7,8 +7,9 @@
  * Paths and payloads follow API_CONTRACT.md. Errors use FastAPI's { "detail": ... } shape.
  */
 import type {
-  Addon, Availability, Booking, BookingRequest, Destination, Experience, JourneyDetail, JourneySummary, Paginated,
+  Addon, Availability, Booking, BookingRequest, Departure, Destination, Experience, JourneyDetail, JourneySummary, Login, Paginated, User,
 } from "./types";
+import { getToken, logout, saveSession } from "./auth";
 import * as mock from "./mock-data";
 import { quote } from "./pricing";
 
@@ -21,14 +22,6 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
-
-const TOKEN_KEY = "mt_token";
-const safe = <T,>(fn: () => T): T | null => { try { return fn(); } catch { return null; } };
-export const tokenStore = {
-  get: () => (typeof window === "undefined" ? null : safe(() => localStorage.getItem(TOKEN_KEY))),
-  set: (t: string) => safe(() => localStorage.setItem(TOKEN_KEY, t)),
-  clear: () => safe(() => localStorage.removeItem(TOKEN_KEY)),
-};
 
 type Query = Record<string, string | number | undefined | null>;
 interface RequestOptions {
@@ -51,7 +44,7 @@ const toQuery = (q?: Query) => {
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
-  const token = tokenStore.get();
+  const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
 
@@ -73,7 +66,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   }
 
   const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (res.status === 401) tokenStore.clear();
+  if (res.status === 401 && token && token === getToken()) logout(); // the session has ended
   if (!res.ok) {
     const d = (data as { detail?: unknown } | null)?.detail;
     const msg = Array.isArray(d) ? d.map((x: { msg?: string }) => x.msg).join(", ") : typeof d === "string" ? d : `Request failed (${res.status})`;
@@ -124,6 +117,29 @@ const mockApi = {
     return out;
   },
 };
+
+/* ---------------- accounts ---------------- */
+// Public demo accounts for the Quick Fill buttons. The API limits what they can do: backend/app/demo.py.
+const DEMO_PASSWORD = "mounttrave-demo";
+export const DEMO = {
+  user: { email: "demo.user@example.com", password: DEMO_PASSWORD },
+  admin: { email: "demo.admin@example.com", password: DEMO_PASSWORD },
+};
+
+/** Logs in, or creates an account and logs in. The first step waits for a sleeping server, so the POST is sent only once. */
+async function enter(path: "login" | "register", body: { name?: string; email: string; password: string }): Promise<User> {
+  let user: User, token = "sample";
+  if (USE_MOCK) {
+    // Sample data has no accounts: every login works, and the demo admin's address gets the admin role.
+    const admin = body.email === DEMO.admin.email;
+    user = await wait({ id: body.email, name: body.name ?? (admin ? "Demo Admin" : "Demo User"), email: body.email, role: admin ? "ADMIN" : "USER", is_demo: !body.name } as User, 600);
+  } else {
+    await read("/healthz", true);
+    ({ access_token: token, user } = await request<Login>(`/auth/${path}`, { method: "POST", body, timeoutMs: 30_000 }));
+  }
+  saveSession({ token, user });
+  return user;
+}
 
 /* ---------------- cold-start resilience ---------------- */
 // The free-tier API sleeps when idle and can take ~30-60 s to wake. The site never waits on it:
@@ -190,6 +206,24 @@ export const api = {
       : retrying(() => request<Booking>("/bookings", { method: "POST", body, idempotencyKey, timeoutMs: 20_000 }), WAKE),
   getBooking: async (id: string) =>
     USE_MOCK ? wait(mockApi.booking(id)) : request<Booking>(`/bookings/${encodeURIComponent(id)}`),
+  /** The logged-in user's own bookings, newest first. */
+  getMyBookings: () => (USE_MOCK ? wait({ items: [...mockBookings.keys()].reverse().map(mockApi.booking), total: mockBookings.size })
+    : read<Paginated<Booking>>("/bookings?limit=100")),
+
+  // Accounts
+  login: (email: string, password: string) => enter("login", { email, password }),
+  register: (name: string, email: string, password: string) => enter("register", { name, email, password }),
+
+  // Admin only. The API checks the role; hiding a button is not protection.
+  setPrice: async (slug: string, price: number): Promise<JourneySummary> => {
+    if (!USE_MOCK) return request<JourneySummary>(`/admin/treks/${slug}`, { method: "PATCH", body: { price }, timeoutMs: 20_000 });
+    return wait(Object.assign(mockApi.journey(slug), { price }));
+  },
+  setSeats: async (d: Departure, seats_total: number): Promise<Departure> => {
+    if (!USE_MOCK) return request<Departure>(`/admin/departures/${d.id}`, { method: "PATCH", body: { seats_total }, timeoutMs: 20_000 });
+    const saved = mock.journeys.flatMap((j) => j.departures).find((x) => x.id === d.id) ?? d;
+    return wait(Object.assign(saved, { seats_total, seats_left: seats_total - (saved.seats_total - saved.seats_left) }));
+  },
 };
 
 export const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");

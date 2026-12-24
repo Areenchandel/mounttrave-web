@@ -28,8 +28,8 @@ def test_request_stats_window_and_errors():
     assert s.snapshot() == {"count": 3, "errors": 1, "p50_ms": 20, "p95_ms": 30}
 
 
-def test_status_reports_components_and_real_confirmation_time(client, booking_body):
-    body = client.get(URL).json()
+def test_status_reports_components_and_real_confirmation_time(signed_in, booking_body):
+    body = signed_in.get(URL).json()
     assert body["status"] == "ok"
     assert body["components"]["database"]["latency_ms"] >= 0
     assert body["components"]["queue"] == {"status": "ok", "backend": "postgres", "waiting": 0, "dead": 0,
@@ -37,10 +37,10 @@ def test_status_reports_components_and_real_confirmation_time(client, booking_bo
     assert body["components"]["worker"] == {"status": "unknown", "state": "separate"}
     assert body["confirmation"] == {"count": 0, "p50_s": None, "p95_s": None}   # no bookings: no invented number
 
-    client.post("/api/v1/bookings", json=booking_body, headers={"Idempotency-Key": "status-page-1"})
-    assert client.get(URL).json()["components"]["queue"]["waiting"] == 1
+    signed_in.post("/api/v1/bookings", json=booking_body, headers={"Idempotency-Key": "status-page-1"})
+    assert signed_in.get(URL).json()["components"]["queue"]["waiting"] == 1
     Worker().run_once(0)
-    body = client.get(URL).json()
+    body = signed_in.get(URL).json()
     assert body["components"]["queue"]["waiting"] == 0
     assert body["confirmation"]["count"] == 1 and body["confirmation"]["p95_s"] >= 0
 
@@ -54,14 +54,14 @@ def test_probes_are_not_measured(client):
     assert len(request_stats._samples) == before + 1
 
 
-def test_stuck_queue_is_degraded(client, booking_body):
+def test_stuck_queue_is_degraded(signed_in, booking_body):
     from sqlalchemy import text
 
     from app.db import SessionLocal
-    client.post("/api/v1/bookings", json=booking_body, headers={"Idempotency-Key": "status-page-2"})
+    signed_in.post("/api/v1/bookings", json=booking_body, headers={"Idempotency-Key": "status-page-2"})
     with SessionLocal.begin() as s:
         s.execute(text("UPDATE jobs SET run_after = now() - interval '10 minutes'"))
-    body = client.get(URL).json()
+    body = signed_in.get(URL).json()
     assert body["status"] == "degraded" and body["components"]["queue"]["status"] == "degraded"
 
 

@@ -2,9 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 
-from app.api.deps import DB, CurrentUser, OptionalUser
+from app import demo
+from app.api.deps import DB, CurrentUser
 from app.messaging import MessageQueue, get_queue
-from app.schemas import BookingCancel, BookingCreate, BookingOut, BookingPage
+from app.schemas import BookingCreate, BookingOut, BookingPage
 from app.services import bookings as svc
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
@@ -22,20 +23,25 @@ def create_booking(
     body: BookingCreate,
     response: Response,
     db: DB,
-    user: OptionalUser,
+    user: CurrentUser,
     queue: Annotated[MessageQueue, Depends(get_queue)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=255)],
 ):
-    """Works with or without signing in. Signed in, the booking joins the user's history."""
+    """Needs a login. The booking joins the user's history."""
+    if user.is_demo:
+        body = body.model_copy(update=demo.CONTACT)   # everyone who tries the demo sees these bookings
     try:
-        result = svc.create_booking(db, queue, body, idempotency_key, user.id if user else None)
+        result = svc.create_booking(db, queue, body, idempotency_key, user.id)
     except svc.BookingError as e:
         _raise(e)
     if result.replayed:
         response.status_code = 200
         response.headers["Idempotent-Replayed"] = "true"
     response.headers["Location"] = f"bookings/{result.booking.id}"
-    return svc.to_out(result.booking)
+    out = svc.to_out(result.booking)
+    if user.is_demo:
+        svc.free_old_demo_bookings(db, user)
+    return out
 
 
 @router.get("", response_model=BookingPage)
@@ -47,7 +53,7 @@ def my_bookings(db: DB, user: CurrentUser, response: Response,
 
 
 @router.get("/{booking_id}", response_model=BookingOut)
-def get_booking(booking_id: str, db: DB, user: OptionalUser, response: Response):
+def get_booking(booking_id: str, db: DB, user: CurrentUser, response: Response):
     b = svc.get_booking(db, booking_id, user)
     if b is None:
         raise HTTPException(404, "Booking not found")
@@ -56,9 +62,9 @@ def get_booking(booking_id: str, db: DB, user: OptionalUser, response: Response)
 
 
 @router.post("/{booking_id}/cancel", response_model=BookingOut)
-def cancel_booking(booking_id: str, db: DB, user: OptionalUser, body: BookingCancel | None = None):
-    """Releases the seats. For the signed-in owner or an admin; a guest booking needs the lead guest's email."""
+def cancel_booking(booking_id: str, db: DB, user: CurrentUser):
+    """Releases the seats. For the owner or an admin."""
     try:
-        return svc.to_out(svc.cancel_booking(db, booking_id, body.email if body else None, user))
+        return svc.to_out(svc.cancel_booking(db, booking_id, user))
     except svc.BookingError as e:
         _raise(e)

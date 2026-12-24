@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, AfterValidator, ConfigDict, EmailStr, Field, SecretStr, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
+from app.security import BCRYPT_MAX_BYTES
+
 Difficulty = Literal["Easy", "Easy–Moderate", "Moderate", "Moderate–Challenging", "Challenging"]
 Season = Literal["Winter", "Summer", "Monsoon"]
 BookingStatus = Literal["PENDING", "CONFIRMED", "CANCELLED"]
@@ -151,10 +153,6 @@ class BookingCreate(BaseModel):
         return sorted(set(v))  # order and duplicates must not change the price or the idempotency hash
 
 
-class BookingCancel(BaseModel):
-    email: EmailStr | None = None   # guests prove the booking is theirs with it; signed-in owners don't need it
-
-
 class BookingOut(BaseModel):
     id: str
     journey_slug: str
@@ -186,8 +184,8 @@ LowerEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
 def _password_length(v: SecretStr) -> SecretStr:
-    if not 10 <= len(v) <= 128:
-        raise PydanticCustomError("password_length", "Password must be 10 to 128 characters long")
+    if len(v) < 10 or len(v.get_secret_value().encode()) > BCRYPT_MAX_BYTES:
+        raise PydanticCustomError("password_length", "Password must be 10 to 72 characters long")
     return v
 
 
@@ -196,7 +194,7 @@ class RegisterIn(BaseModel):
     name: Annotated[str, Field(min_length=2, max_length=120)]
     email: LowerEmail
     password: Annotated[SecretStr, AfterValidator(_password_length),
-                        Field(json_schema_extra={"minLength": 10, "maxLength": 128})]
+                        Field(json_schema_extra={"minLength": 10, "maxLength": 72})]
 
     @field_validator("name", mode="before")
     @classmethod
@@ -221,6 +219,7 @@ class UserOut(BaseModel):
     name: str
     email: str
     role: Role
+    is_demo: bool   # one of the shared accounts in app/demo.py
 
 
 class TokenOut(BaseModel):

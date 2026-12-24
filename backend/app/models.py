@@ -9,6 +9,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app import demo
 from app.db import Base
 
 
@@ -126,6 +127,10 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default="USER", server_default="USER")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def is_demo(self) -> bool:
+        return self.email in (demo.USER_EMAIL, demo.ADMIN_EMAIL)
 
 
 class RefreshToken(Base):

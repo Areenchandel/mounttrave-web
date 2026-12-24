@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.db import SessionLocal
 from app.main import app
@@ -69,38 +69,36 @@ def test_taking_admin_away_works_at_once(client, admin):
 # ---- bookings belong to people -----------------------------------------------
 def test_history_shows_only_my_bookings_newest_first(client, booking_body, user, other):
     mine = [book(client, booking_body, user).json()["id"] for _ in range(2)]
-    guest = book(client, booking_body)   # same email address, but nobody proved it is theirs
-    assert guest.status_code == 201
+    assert book(client, booking_body, other, email="asha@example.com").status_code == 201   # my email doesn't make it mine
     page = client.get(BOOKINGS, headers=user).json()
     assert [b["id"] for b in page["items"]] == mine[::-1] and page["total"] == 2
     assert page["items"][0] == client.get(f"{BOOKINGS}/{mine[1]}", headers=user).json()
     second = client.get(BOOKINGS, params={"limit": 1, "offset": 1}, headers=user).json()
     assert [b["id"] for b in second["items"]] == mine[:1] and second["total"] == 2
-    assert client.get(BOOKINGS, headers=other).json() == {"items": [], "total": 0}
+    assert client.get(BOOKINGS, headers=other).json()["total"] == 1
     assert client.get(BOOKINGS).status_code == 401
 
 
 def test_only_owner_and_admin_see_and_cancel_an_owned_booking(client, booking_body, user, other, admin):
     first, second = (f"{BOOKINGS}/{book(client, booking_body, user).json()['id']}" for _ in range(2))
-    for headers in ({}, other):
-        assert client.get(first, headers=headers).status_code == 404
-        # Knowing the email is enough for guest bookings only.
-        assert client.post(f"{first}/cancel", json={"email": booking_body["email"]}, headers=headers).status_code == 404
+    for headers, code in (({}, 401), (other, 404)):
+        assert client.get(first, headers=headers).status_code == code
+        assert client.post(f"{first}/cancel", headers=headers).status_code == code
     assert client.get(first, headers=user).status_code == client.get(first, headers=admin).status_code == 200
     assert client.post(f"{first}/cancel", headers=user).json()["status"] == "CANCELLED"
     assert client.post(f"{second}/cancel", headers=admin).json()["status"] == "CANCELLED"
 
 
-def test_guest_bookings_work_as_before(client, booking_body, user):
-    url = f"{BOOKINGS}/{book(client, booking_body).json()['id']}"
-    assert client.get(url).status_code == 200
-    assert client.post(f"{url}/cancel", headers=user).status_code == 404
-    assert client.post(f"{url}/cancel").status_code == 404
-    assert client.post(f"{url}/cancel", json={"email": booking_body["email"]}).status_code == 200
+def test_old_guest_bookings_are_for_admins_only(client, booking_body, user, admin):
+    url = f"{BOOKINGS}/{book(client, booking_body, user).json()['id']}"
+    with SessionLocal.begin() as s:
+        s.execute(update(Booking).values(user_id=None))
+    assert [client.get(url, headers=h).status_code for h in (user, admin)] == [404, 200]
 
 
-def test_a_bad_token_is_not_treated_as_a_guest(client, booking_body):
-    assert book(client, booking_body, {"Authorization": "Bearer expired"}).status_code == 401
+def test_booking_needs_a_login(client, booking_body):
+    for headers in ({}, {"Authorization": "Bearer expired"}, {"Authorization": "Basic abc"}):
+        assert book(client, booking_body, headers).status_code == 401
     with SessionLocal() as s:
         assert s.scalar(select(func.count()).select_from(Booking)) == 0
 
@@ -110,9 +108,8 @@ def test_idempotency_key_never_shows_a_booking_to_someone_else(client, booking_b
     again = book(client, booking_body, user, key="shared-key-1")
     assert (first.status_code, again.status_code) == (201, 200) and again.json() == first.json()
     assert again.headers["idempotent-replayed"] == "true"
-    for headers in (other, {}):
-        r = book(client, booking_body, headers, key="shared-key-1")
-        assert r.status_code == 422 and "id" not in r.json()
+    r = book(client, booking_body, other, key="shared-key-1")
+    assert r.status_code == 422 and "id" not in r.json()
     with SessionLocal() as s:
         assert s.scalar(select(func.count()).select_from(Booking)) == 1
         assert s.get(Departure, DEPARTURE).seats_left == 2
@@ -135,7 +132,7 @@ def test_new_trek_can_be_booked(client, booking_body, admin):
     assert dep.status_code == 201 and dep.json()["seats_left"] == 14
     assert client.post(url, json={"date": "2099-05-10", "seats_total": 9}, headers=admin).status_code == 409
     assert client.post(url, json={"date": "2020-05-10", "seats_total": 9}, headers=admin).status_code == 422
-    b = book(client, booking_body, journey_slug="rupin-pass", departure_id=dep.json()["id"])
+    b = book(client, booking_body, admin, journey_slug="rupin-pass", departure_id=dep.json()["id"])
     assert b.status_code == 201 and b.json()["subtotal"] == 18500
 
 
@@ -172,7 +169,7 @@ def test_admin_changes_survive_a_restart(client, admin):
 
 # ---- seats -----------------------------------------------------------------------
 def test_seat_changes_keep_sold_seats(client, booking_body, admin):
-    book(client, booking_body)   # 12 seats: 9 sold in the demo data + this one
+    book(client, booking_body, admin)   # 12 seats: 9 sold in the demo data + this one
     r = client.patch(SEATS, json={"seats_total": 15}, headers=admin)
     assert r.status_code == 200 and (r.json()["seats_total"], r.json()["seats_left"]) == (15, 5)
     assert client.patch(SEATS, json={"seats_total": 10}, headers=admin).json()["seats_left"] == 0

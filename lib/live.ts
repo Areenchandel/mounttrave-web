@@ -7,7 +7,8 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { API_URL, tokenStore, USE_MOCK } from "./api";
+import { API_URL, USE_MOCK } from "./api";
+import { getToken } from "./auth";
 import type { BookingStatus, Departure } from "./types";
 
 interface SeatNews { type: "seats"; slug: string; departure_id: string; seats_left: number; seats_total: number; seats_version: number }
@@ -39,7 +40,7 @@ function setConnected(v: boolean) {
 }
 
 function ask(id: string) {
-  if (connected) socket?.send(JSON.stringify({ type: "watch", booking_id: id, token: tokenStore.get() }));
+  if (connected) socket?.send(JSON.stringify({ type: "watch", booking_id: id, token: getToken() }));
 }
 
 function heard() {

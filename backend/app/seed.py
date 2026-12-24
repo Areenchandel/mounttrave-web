@@ -3,7 +3,7 @@
 seed_data.json is also copied to lib/catalog.json, the bundled data the site shows while the API wakes up.
 Departure dates in the past are rolled forward by whole years, so the live demo never runs dry.
 Safe to re-run: catalogue text and prices are updated from the file, but treks changed by an admin, existing
-departures (seat counts) and bookings are left alone unless --reset is given. Accounts are never touched.
+departures (seat counts) and bookings are left alone unless --reset is given. The two demo accounts (app/demo.py) are created or put back in order; other accounts are never touched.
 """
 import argparse
 import json
@@ -14,9 +14,11 @@ from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 
+from app import demo
 from app.cache import clear_catalog
 from app.db import SessionLocal
-from app.models import Addon, Departure, Destination, Experience, Journey
+from app.models import Addon, Departure, Destination, Experience, Journey, User
+from app.security import hash_password
 
 log = logging.getLogger("mounttrave.seed")
 DATA = Path(__file__).with_name("seed_data.json")
@@ -63,6 +65,10 @@ def seed(reset: bool = False) -> dict[str, int]:
                                    "seats_total": d["seats_total"], "seats_left": d["seats_left"]})
         upsert(Journey, journeys, where=Journey.edited_at.is_(None))  # keep what an admin changed
         upsert(Departure, departures, update=False)  # never overwrite live seat counts
+        accounts = [{**a, "password_hash": hash_password(demo.PASSWORD)} for a in demo.ACCOUNTS]
+        users = insert(User).values(accounts)
+        s.execute(users.on_conflict_do_update(index_elements=[User.email], set_={
+            k: users.excluded[k] for k in ("name", "role", "password_hash")}))
     clear_catalog()
     return counts
 
