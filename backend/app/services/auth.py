@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.google import read_credential
 from app.models import RefreshToken, User
 from app.schemas import UserOut
 from app.security import (
@@ -68,6 +69,34 @@ def login(db: Session, email: str, password: str) -> dict:
         raise AuthError(401, "Wrong email or password")
     db.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id,
                                           RefreshToken.expires_at < datetime.now(timezone.utc)))
+    out = _new_session(db, user)
+    db.commit()
+    return out
+
+
+def google_login(db: Session, credential: str) -> dict:
+    """Finds the user by Google's id, else by email, else creates one. All users live in the same table."""
+    google = read_credential(credential)
+    if google is None:
+        raise AuthError(401, "Google sign-in didn't work. Please try again")
+    user = db.scalars(select(User).where(User.google_id == google.id)).one_or_none()
+    if user is None:
+        user = db.scalars(select(User).where(User.email == google.email)).one_or_none()
+        if user is None:
+            user = User(name=google.name, email=google.email, google_id=google.id, role="USER")
+            db.add(user)
+        elif google.owns_email and user.google_id is None:
+            # We never checked who made the password account, but Google knows whose mailbox this is. So the password
+            # goes: otherwise someone could register your email first and keep a way in.
+            user.google_id, user.password_hash = google.id, None
+            db.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
+        else:
+            raise AuthError(409, "This email already has an account. Log in with your password")
+    try:
+        db.flush()
+    except IntegrityError:   # two first logins at the same moment
+        db.rollback()
+        raise AuthError(409, "Please try again") from None
     out = _new_session(db, user)
     db.commit()
     return out

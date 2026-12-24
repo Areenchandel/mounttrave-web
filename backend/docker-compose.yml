@@ -22,6 +22,7 @@ x-app: &app
     ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
     # Public example, for this computer only: the API refuses it when ENVIRONMENT is anything but "local".
     JWT_SECRET: ${JWT_SECRET:-local-development-only-never-use-this-on-a-server}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}   # empty = no "Continue with Google"
     RATE_LIMIT_AUTH_PER_MIN: ${RATE_LIMIT_AUTH_PER_MIN:-5}
     RATE_LIMIT_BOOKINGS_PER_MIN: ${RATE_LIMIT_BOOKINGS_PER_MIN:-20}   # 0 = no limit (for load tests)
     CONFIRM_DELAY_S: ${CONFIRM_DELAY_S:-2}
